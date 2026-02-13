@@ -1,0 +1,521 @@
+<!-- <!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KDS - Alta Visibilidad</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <style>
+        /* Fondo General Oscuro Intenso */
+        body { background-color: #000000; color: #ffffff; font-family: 'Arial', sans-serif; overflow: hidden; }
+        
+        /* Columnas */
+        .kanban-column { 
+            height: 85vh; 
+            overflow-y: auto; 
+            background-color: #111; 
+            border: 1px solid #333;
+            padding: 10px; 
+        }
+
+        /* Tarjetas de Pedido - ALTO CONTRASTE */
+        .order-card { 
+            background-color: #222; 
+            color: #fff !important; /* Forzar texto blanco */
+            border-radius: 6px; 
+            margin-bottom: 15px; 
+            border-left: 15px solid #ffc107; /* Borde grueso para estado */
+            border-top: 1px solid #444;
+            border-right: 1px solid #444;
+            border-bottom: 1px solid #444;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* Colores de Estado (Borde Izquierdo) */
+        .status-pending { border-left-color: #ffc107; } /* Amarillo */
+        .status-cooking { border-left-color: #0d6efd; } /* Azul */
+        .status-ready { border-left-color: #198754; } /* Verde */
+
+        /* Estados de Tiempo (Fondo del Badge de tiempo) */
+        .time-normal { background-color: #198754; } /* Verde: fresco */
+        .time-warning { background-color: #ffc107; color: #000; } /* Amarillo: atención */
+        .time-urgent { background-color: #dc3545; animation: blink 1s infinite; } /* Rojo: tarde */
+
+        @keyframes blink { 50% { opacity: 0.7; } }
+
+        /* Tipografía Grande y Clara */
+        .client-name { font-size: 1.4rem; font-weight: bold; letter-spacing: 0.5px; }
+        .dish-name { font-size: 1.1rem; color: #ddd; margin-bottom: 10px; display: block; }
+        .ticket-id { font-size: 1.2rem; font-family: monospace; color: #0dcaf0; }
+
+        /* Botones Grandes */
+        .btn-action { width: 100%; padding: 10px; font-size: 1.1rem; font-weight: bold; text-transform: uppercase; }
+
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark bg-black border-bottom border-secondary p-3">
+    <div class="container-fluid d-flex justify-content-between">
+        <h2 class="text-white m-0 fw-bold">COCINA <span class="text-warning">KDS</span></h2>
+        <div class="d-flex align-items-center gap-4">
+            <button id="btn-control" class="btn btn-outline-danger px-4 fw-bold" onclick="toggleSim()">PAUSAR</button>
+            <div class="text-end">
+                <div id="clock" class="fs-4 fw-bold text-white">00:00</div>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid mt-2">
+    <div class="row g-2">
+        
+        <div class="col-4">
+            <div class="bg-dark text-white p-2 text-center fw-bold mb-2 fs-5 border border-secondary">
+                PENDIENTES (<span id="count-pending">0</span>)
+            </div>
+            <div id="col-pending" class="kanban-column"></div>
+        </div>
+
+        <div class="col-4">
+            <div class="bg-primary text-white p-2 text-center fw-bold mb-2 fs-5 border border-primary">
+                EN MARCHA (<span id="count-cooking">0</span>)
+            </div>
+            <div id="col-cooking" class="kanban-column"></div>
+        </div>
+
+        <div class="col-4">
+            <div class="bg-success text-white p-2 text-center fw-bold mb-2 fs-5 border border-success">
+                LISTO / PASE
+            </div>
+            <div id="col-ready" class="kanban-column"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- GENERADOR DE NOMBRES ÚNICOS ---
+    const nombres = ["Hugo", "Martin", "Lucas", "Mateo", "Leo", "Daniel", "Pablo", "Alejandro", "Sofia", "Lucia", "Maria", "Julia", "Paula", "Valeria", "Emma"];
+    const apellidos = ["Garcia", "Rodriguez", "Lopez", "Martinez", "Sanchez", "Perez", "Gomez", "Fernandez", "Diaz", "Torres"];
+    const platos = ["Hamburguesa Royal", "Pizza 4 Quesos", "Tacos Pastor (x5)", "Lomo Saltado", "Ceviche Mixto", "Pasta Carbonara", "Pollo a la Brasa", "Sushi Roll (12)"];
+    
+    let globalTicketId = 100;
+    let orders = [];
+    let isRunning = true;
+
+    // Generador aleatorio
+    function getRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    // --- LÓGICA PRINCIPAL ---
+
+    function createOrder() {
+        if (!isRunning) return;
+
+        globalTicketId++; // Incrementa siempre, evita repetidos
+        
+        // TIEMPO ALEATORIO: Entre 1 y 30 minutos para simular rotación
+        const randomTime = Math.floor(Math.random() * 30) + 1; 
+        
+        const newOrder = {
+            id: globalTicketId,
+            client: `${getRandom(nombres)} ${getRandom(apellidos)}`,
+            dish: getRandom(platos),
+            status: 'pending',
+            minutes: randomTime // Asignamos el tiempo aleatorio
+        };
+
+        orders.push(newOrder);
+        // Ordenamos: Los que tienen MÁS tiempo (más urgentes) van arriba
+        orders.sort((a, b) => b.minutes - a.minutes);
+        
+        render();
+    }
+
+    function render() {
+        const cols = { 
+            pending: document.getElementById('col-pending'), 
+            cooking: document.getElementById('col-cooking'), 
+            ready: document.getElementById('col-ready') 
+        };
+        
+        // Limpiar HTML
+        Object.values(cols).forEach(c => c.innerHTML = '');
+        let counts = { pending: 0, cooking: 0 };
+
+        orders.forEach(order => {
+            if (order.status === 'finished') return;
+
+            // Contadores
+            if(counts.hasOwnProperty(order.status)) counts[order.status]++;
+
+            // Determinar color del tiempo
+            let timeClass = 'time-normal';
+            if (order.minutes >= 10) timeClass = 'time-warning';
+            if (order.minutes >= 20) timeClass = 'time-urgent';
+
+            const card = document.createElement('div');
+            card.className = `order-card p-3 status-${order.status}`;
+            
+            // Botones según estado
+            let btnHtml = '';
+            if(order.status === 'pending') {
+                btnHtml = `<button class="btn btn-primary btn-action" onclick="moveOrder(${order.id}, 'cooking')">COCINAR</button>`;
+            } else if (order.status === 'cooking') {
+                btnHtml = `<button class="btn btn-success btn-action" onclick="moveOrder(${order.id}, 'ready')">TERMINAR</button>`;
+            } else {
+                btnHtml = `<button class="btn btn-secondary btn-action" onclick="closeOrder(${order.id})">ENTREGADO</button>`;
+            }
+
+            card.innerHTML = `
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="ticket-id">#${order.id}</span>
+                    <span class="badge ${timeClass} fs-5 px-3 py-2 border border-light">
+                        <i class="bi bi-clock"></i> ${order.minutes} min
+                    </span>
+                </div>
+                
+                <div class="client-name text-warning">${order.client}</div>
+                <span class="dish-name">${order.dish}</span>
+                
+                <div class="mt-3">
+                    ${btnHtml}
+                </div>
+            `;
+
+            cols[order.status].appendChild(card);
+        });
+
+        document.getElementById('count-pending').innerText = counts.pending;
+        document.getElementById('count-cooking').innerText = counts.cooking;
+    }
+
+    // --- ACCIONES DE USUARIO ---
+
+    function moveOrder(id, status) {
+        const o = orders.find(x => x.id === id);
+        if (o) { o.status = status; render(); }
+    }
+
+    function closeOrder(id) {
+        orders = orders.filter(x => x.id !== id);
+        render();
+    }
+
+    function toggleSim() {
+        isRunning = !isRunning;
+        const btn = document.getElementById('btn-control');
+        btn.innerText = isRunning ? "PAUSAR" : "REANUDAR";
+        btn.className = isRunning ? "btn btn-outline-danger px-4 fw-bold" : "btn btn-success px-4 fw-bold";
+    }
+
+    // --- CICLOS ---
+
+    // Crear pedido cada 5 seg
+    setInterval(createOrder, 5000);
+
+    // Reloj cada segundo
+    setInterval(() => {
+        const d = new Date();
+        document.getElementById('clock').innerText = d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+    }, 1000);
+
+    // Aumentar minutos reales cada 60 seg
+    setInterval(() => {
+        orders.forEach(o => o.minutes++);
+        render();
+    }, 60000);
+
+    // Inicializar con 5 pedidos para ver la variedad de tiempos ya
+    for(let i=0; i<5; i++) createOrder();
+
+</script>
+</body>
+</html> -->
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KDS - Cafetería 0 Colas</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    
+    <link rel="stylesheet" href="../css/estilos-cafeteria.css">
+
+    <style>
+        /* --- ESTILOS KDS BRANDED (Dark Coffee Mode) --- */
+        body { 
+            background-color: #2c1e19; /* Fondo Café Muy Oscuro */
+            color: #ffffff; 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden; 
+        }
+        
+        /* Navbar KDS */
+        .navbar-kds {
+            background-color: var(--cafe-espresso);
+            border-bottom: 3px solid var(--dorado-vapor);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        /* Columnas */
+        .kanban-column { 
+            height: 85vh; 
+            overflow-y: auto; 
+            background-color: rgba(0, 0, 0, 0.2);
+            border: 1px dashed rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 10px; 
+        }
+
+        .col-header {
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-radius: 6px;
+            font-weight: 800;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        /* TARJETAS DE PEDIDO */
+        .order-card { 
+            background-color: var(--blanco-nube);
+            color: var(--gris-carbon) !important;
+            border-radius: 8px; 
+            margin-bottom: 15px; 
+            border-left: 10px solid #ccc;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            animation: slideIn 0.3s ease-out;
+            position: relative;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateY(20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        /* Bordes de Estado */
+        .status-pending { border-left-color: var(--dorado-vapor); }
+        .status-cooking { border-left-color: #0d6efd; }
+        .status-ready { border-left-color: #198754; }
+
+        /* Badges de Tiempo */
+        .time-normal { background-color: #198754; } 
+        .time-warning { background-color: var(--dorado-vapor); color: #3d2317; }
+        .time-urgent { background-color: #dc3545; animation: blink 1s infinite; }
+
+        @keyframes blink { 50% { opacity: 0.7; transform: scale(0.98); } }
+
+        /* Tipografía */
+        .client-name { font-size: 1.3rem; font-weight: 900; color: var(--cafe-espresso); }
+        .dish-name { font-size: 1.1rem; color: #555; font-weight: 600; display: block; border-top: 1px solid #eee; padding-top: 5px; margin-top: 5px;}
+        .ticket-id { font-family: monospace; font-size: 1.1rem; color: #666; }
+
+        /* Botones */
+        .btn-action { width: 100%; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; padding: 12px; }
+        
+        /* Scrollbar Oscuro */
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: #222; }
+        ::-webkit-scrollbar-thumb { background: #555; border-radius: 5px; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-dark navbar-kds p-2">
+    <div class="container-fluid d-flex justify-content-between align-items-center">
+        <div class="d-flex align-items-center">
+            <img src="../img/logo.png" alt="Logo" height="50" class="me-3 rounded bg-white p-1">
+            <div>
+                <h3 class="text-white m-0 fw-bold lh-1">KDS COCINA</h3>
+                <small class="text-white-50" style="font-size: 0.8rem;">PANTALLA DE PEDIDOS</small>
+            </div>
+        </div>
+        
+        <div class="d-flex align-items-center gap-4">
+            <button id="btn-control" class="btn btn-outline-light px-4 fw-bold border-2" onclick="toggleSim()">
+                <i class="bi bi-pause-circle me-2"></i>PAUSAR
+            </button>
+            <div class="text-end bg-dark px-3 py-1 rounded border border-secondary">
+                <div id="clock" class="fs-3 fw-bold text-warning font-monospace">00:00</div>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid mt-3">
+    <div class="row g-3">
+        
+        <div class="col-4">
+            <div class="col-header bg-warning text-dark p-2 text-center mb-2 fs-5 d-flex justify-content-between px-4">
+                <span><i class="bi bi-hourglass-split me-2"></i>PENDIENTES</span>
+                <span id="count-pending" class="badge bg-dark text-warning">0</span>
+            </div>
+            <div id="col-pending" class="kanban-column"></div>
+        </div>
+
+        <div class="col-4">
+            <div class="col-header bg-primary text-white p-2 text-center mb-2 fs-5 d-flex justify-content-between px-4">
+                <span><i class="bi bi-fire me-2"></i>PREPARANDO</span>
+                <span id="count-cooking" class="badge bg-white text-primary">0</span>
+            </div>
+            <div id="col-cooking" class="kanban-column"></div>
+        </div>
+
+        <div class="col-4">
+            <div class="col-header bg-success text-white p-2 text-center mb-2 fs-5">
+                <i class="bi bi-check-circle-fill me-2"></i>LISTO PARA PASE
+            </div>
+            <div id="col-ready" class="kanban-column"></div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script src="../js/productos.js"></script>
+<script src="../js/clientes.js"></script>
+
+<script>
+    let globalTicketId = 100;
+    let orders = [];
+    let isRunning = true;
+
+    // --- LÓGICA PRINCIPAL MODIFICADA ---
+
+    function createOrder() {
+        if (!isRunning) return;
+
+        globalTicketId++; 
+        const randomTime = Math.floor(Math.random() * 30) + 1; // Simula tiempo
+        
+        // 1. Seleccionar un CLIENTE aleatorio de tu archivo clientes.js
+        // 'baseDatosClientes' es la variable que creamos en clientes.js
+        const randomClientObj = baseDatosClientes[Math.floor(Math.random() * baseDatosClientes.length)];
+
+        // 2. Seleccionar un PRODUCTO aleatorio de tu archivo productos.js
+        // 'inventarioProductos' es la variable que creamos en productos.js
+        const randomProductObj = inventarioProductos[Math.floor(Math.random() * inventarioProductos.length)];
+        
+        const newOrder = {
+            id: globalTicketId,
+            client: randomClientObj.nombre, // Usamos el nombre real
+            dish: randomProductObj.nombre,  // Usamos el producto real
+            status: 'pending',
+            minutes: randomTime 
+        };
+
+        orders.push(newOrder);
+        // Ordenar por urgencia (tiempo)
+        orders.sort((a, b) => b.minutes - a.minutes);
+        render();
+    }
+
+    function render() {
+        const cols = { 
+            pending: document.getElementById('col-pending'), 
+            cooking: document.getElementById('col-cooking'), 
+            ready: document.getElementById('col-ready') 
+        };
+        
+        Object.values(cols).forEach(c => c.innerHTML = '');
+        let counts = { pending: 0, cooking: 0 };
+
+        orders.forEach(order => {
+            if (order.status === 'finished') return;
+
+            if(counts.hasOwnProperty(order.status)) counts[order.status]++;
+
+            // Colores de tiempo
+            let timeClass = 'time-normal';
+            if (order.minutes >= 10) timeClass = 'time-warning';
+            if (order.minutes >= 20) timeClass = 'time-urgent';
+
+            const card = document.createElement('div');
+            card.className = `order-card p-3 status-${order.status}`;
+            
+            // Botones
+            let btnHtml = '';
+            if(order.status === 'pending') {
+                btnHtml = `<button class="btn btn-primary btn-action" onclick="moveOrder(${order.id}, 'cooking')">COCINAR <i class="bi bi-arrow-right"></i></button>`;
+            } else if (order.status === 'cooking') {
+                btnHtml = `<button class="btn btn-success btn-action" onclick="moveOrder(${order.id}, 'ready')"><i class="bi bi-check-lg"></i> TERMINAR</button>`;
+            } else {
+                btnHtml = `<button class="btn btn-secondary btn-action" onclick="closeOrder(${order.id})">ENTREGADO</button>`;
+            }
+
+            card.innerHTML = `
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="ticket-id badge bg-light text-dark border">#${order.id}</span>
+                    <span class="badge ${timeClass} fs-6 px-3 py-2 border border-light shadow-sm">
+                        <i class="bi bi-clock-history"></i> ${order.minutes} min
+                    </span>
+                </div>
+                
+                <div class="client-name">${order.client}</div>
+                <span class="dish-name">${order.dish}</span>
+                
+                <div class="mt-3">
+                    ${btnHtml}
+                </div>
+            `;
+
+            cols[order.status].appendChild(card);
+        });
+
+        document.getElementById('count-pending').innerText = counts.pending;
+        document.getElementById('count-cooking').innerText = counts.cooking;
+    }
+
+    // --- ACCIONES ---
+
+    function moveOrder(id, status) {
+        const o = orders.find(x => x.id === id);
+        if (o) { o.status = status; render(); }
+    }
+
+    function closeOrder(id) {
+        orders = orders.filter(x => x.id !== id);
+        render();
+    }
+
+    function toggleSim() {
+        isRunning = !isRunning;
+        const btn = document.getElementById('btn-control');
+        
+        if (isRunning) {
+            btn.innerHTML = '<i class="bi bi-pause-circle me-2"></i>PAUSAR';
+            btn.className = "btn btn-outline-light px-4 fw-bold border-2";
+        } else {
+            btn.innerHTML = '<i class="bi bi-play-circle me-2"></i>REANUDAR';
+            btn.className = "btn btn-success px-4 fw-bold border-2";
+        }
+    }
+
+    // --- CICLOS ---
+    setInterval(createOrder, 5000); // Crea un pedido nuevo cada 5 seg
+    
+    setInterval(() => {
+        const d = new Date();
+        document.getElementById('clock').innerText = d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', second:'2-digit'});
+    }, 1000);
+
+    setInterval(() => {
+        orders.forEach(o => o.minutes++); // Aumenta el tiempo transcurrido
+        render();
+    }, 60000);
+
+    // Iniciar con 4 pedidos
+    for(let i=0; i<4; i++) createOrder();
+
+</script>
+</body>
+</html>

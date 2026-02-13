@@ -1,0 +1,642 @@
+<!-- <!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POS Cajero - Interactivo</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f6f9; height: 100vh; overflow: hidden; user-select: none; } /* user-select none evita seleccionar texto al tocar rápido */
+        
+        /* Estilos Panel Izquierdo */
+        .product-card { cursor: pointer; transition: transform 0.1s; border: none; }
+        .product-card:active { transform: scale(0.95); background-color: #e9ecef; }
+        .product-img { height: 90px; background-color: #eee; display: flex; align-items: center; justify-content: center; color: #6c757d; border-radius: 8px;}
+        .scrollable-grid { height: calc(100vh - 160px); overflow-y: auto; padding-bottom: 50px; }
+        
+        /* Estilos Panel Derecho (Ticket) */
+        .ticket-panel { background: white; height: 100vh; border-left: 1px solid #ddd; display: flex; flex-direction: column; box-shadow: -5px 0 15px rgba(0,0,0,0.05); }
+        .scrollable-list { flex-grow: 1; overflow-y: auto; }
+        .total-section { background-color: #f8f9fa; border-top: 2px solid #dee2e6; padding: 20px; }
+        .btn-payment { height: 60px; font-size: 1.2rem; font-weight: bold; border-radius: 12px; }
+        
+        /* Animaciones */
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid p-0">
+    <div class="row g-0">
+        
+        <div class="col-md-8 col-lg-8 p-3">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="fw-bold m-0"><i class="fas fa-cash-register text-primary"></i> POS Rápido</h4>
+                <button class="btn btn-warning position-relative shadow-sm" data-bs-toggle="modal" data-bs-target="#modalEntregas">
+                    <i class="fas fa-box-open"></i> Pedidos Listos
+                    <span id="delivery-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">3</span>
+                </button>
+            </div>
+
+            <ul class="nav nav-pills mb-3" id="pills-tab">
+                <li class="nav-item"><button class="nav-link active rounded-pill px-4" onclick="filterCategory('all')">Todos</button></li>
+                <li class="nav-item"><button class="nav-link rounded-pill px-4" onclick="filterCategory('cafe')">Café</button></li>
+                <li class="nav-item"><button class="nav-link rounded-pill px-4" onclick="filterCategory('comida')">Comida</button></li>
+            </ul>
+
+            <div class="scrollable-grid pe-2">
+                <div class="row g-3" id="product-grid">
+                    </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 col-lg-4 ticket-panel">
+            
+            <div class="p-3 border-bottom">
+                <label class="small text-muted fw-bold">CLIENTE (NIT/TEL)</label>
+                <div class="input-group mt-1">
+                    <input type="text" id="customer-search" class="form-control" placeholder="Ej: 123 ó 555..." onkeyup="searchCustomer()">
+                    <button class="btn btn-outline-secondary" onclick="clearCustomer()"><i class="fas fa-times"></i></button>
+                </div>
+                <div id="customer-result" class="mt-2 small text-primary fw-bold" style="min-height: 20px;"></div>
+            </div>
+
+            <div class="scrollable-list p-3" id="cart-items">
+                <div class="text-center text-muted mt-5">
+                    <i class="fas fa-shopping-basket fa-3x mb-3 opacity-25"></i>
+                    <p>Ticket vacío</p>
+                </div>
+            </div>
+
+            <div class="total-section">
+                <div class="d-flex justify-content-between mb-3">
+                    <span class="text-muted h5">Total</span>
+                    <span class="fw-bold h2 text-dark" id="total-display">$0.00</span>
+                </div>
+                
+                <div class="row g-2">
+                    <div class="col-6">
+                        <button class="btn btn-success w-100 btn-payment shadow-sm" onclick="processPayment('Efectivo')">
+                            <i class="fas fa-money-bill-wave"></i> Efectivo
+                        </button>
+                    </div>
+                    <div class="col-6">
+                        <button class="btn btn-primary w-100 btn-payment shadow-sm" onclick="processPayment('Tarjeta')">
+                            <i class="fas fa-credit-card"></i> Tarjeta
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalEntregas" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title fw-bold">Pedidos Listos para Recoger</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <table class="table table-striped mb-0" id="delivery-table">
+                    <thead class="table-light">
+                        <tr>
+                            <th># Pedido</th>
+                            <th>Cliente</th>
+                            <th>Origen</th>
+                            <th>Tiempo</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>#1024</td>
+                            <td>Juan P.</td>
+                            <td><span class="badge bg-info">App</span></td>
+                            <td class="text-danger fw-bold">12 min</td>
+                            <td><button class="btn btn-sm btn-success w-100" onclick="markDelivered(this)">Entregar</button></td>
+                        </tr>
+                        <tr>
+                            <td>#1025</td>
+                            <td>Mesa 4</td>
+                            <td><span class="badge bg-secondary">Local</span></td>
+                            <td>5 min</td>
+                            <td><button class="btn btn-sm btn-success w-100" onclick="markDelivered(this)">Entregar</button></td>
+                        </tr>
+                        <tr>
+                            <td>#1026</td>
+                            <td>UberEats</td>
+                            <td><span class="badge bg-dark">Ext</span></td>
+                            <td>2 min</td>
+                            <td><button class="btn btn-sm btn-success w-100" onclick="markDelivered(this)">Entregar</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalFactura" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content text-center">
+            <div class="modal-body p-5">
+                <div class="text-success mb-3 animate__animated animate__bounceIn">
+                    <i class="fas fa-check-circle fa-5x"></i>
+                </div>
+                <h3 class="fw-bold">¡Pago Exitoso!</h3>
+                <p class="text-muted" id="invoice-detail">Pago realizado con...</p>
+                <h2 class="fw-bold my-3" id="invoice-total">$0.00</h2>
+                
+                <div class="border p-3 rounded bg-light my-4 d-inline-block">
+                    <i class="fas fa-qrcode fa-4x"></i>
+                    <p class="small mt-1 mb-0 font-monospace">123-456-789</p>
+                </div>
+                
+                <div class="d-grid gap-2">
+                    <button class="btn btn-primary btn-lg" data-bs-dismiss="modal">Nueva Venta</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // --- 1. CONFIGURACIÓN Y DATOS ---
+    const products = [
+        { id: 1, name: 'Cappuccino', price: 3.50, cat: 'cafe', icon: 'fa-coffee' },
+        { id: 2, name: 'Latte', price: 3.00, cat: 'cafe', icon: 'fa-mug-hot' },
+        { id: 3, name: 'Espresso', price: 2.00, cat: 'cafe', icon: 'fa-mug-saucer' },
+        { id: 4, name: 'Muffin Choco', price: 2.50, cat: 'comida', icon: 'fa-cookie' },
+        { id: 5, name: 'Sandwich Club', price: 5.50, cat: 'comida', icon: 'fa-bread-slice' },
+        { id: 6, name: 'Croissant', price: 2.00, cat: 'comida', icon: 'fa-utensils' },
+        { id: 7, name: 'Té Helado', price: 2.50, cat: 'cafe', icon: 'fa-glass-whiskey' },
+        { id: 8, name: 'Agua Mineral', price: 1.50, cat: 'cafe', icon: 'fa-bottle-water' },
+    ];
+
+    let cart = [];
+    
+    // --- 2. INICIALIZACIÓN ---
+    document.addEventListener('DOMContentLoaded', () => {
+        renderProducts('all');
+    });
+
+    // --- 3. RENDERIZADO DE PRODUCTOS ---
+    function renderProducts(category) {
+        const grid = document.getElementById('product-grid');
+        grid.innerHTML = '';
+        
+        products.forEach(p => {
+            if (category === 'all' || p.cat === category) {
+                const col = document.createElement('div');
+                col.className = 'col-6 col-md-4 col-lg-3 fade-in';
+                col.innerHTML = `
+                    <div class="card product-card shadow-sm h-100" onclick="addToCart(${p.id})">
+                        <div class="card-body p-2 text-center">
+                            <div class="product-img mb-2">
+                                <i class="fas ${p.icon} fa-2x"></i>
+                            </div>
+                            <h6 class="card-title mb-0 text-truncate">${p.name}</h6>
+                            <p class="card-text fw-bold text-primary mt-1">$${p.price.toFixed(2)}</p>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(col);
+            }
+        });
+    }
+
+    function filterCategory(cat) {
+        // Actualizar tabs visuales (simple)
+        document.querySelectorAll('.nav-link').forEach(btn => btn.classList.remove('active'));
+        event.target.classList.add('active');
+        renderProducts(cat);
+    }
+
+    // --- 4. LÓGICA DEL CARRITO ---
+    function addToCart(id) {
+        const product = products.find(p => p.id === id);
+        const existingItem = cart.find(item => item.id === id);
+
+        if (existingItem) {
+            existingItem.qty++;
+        } else {
+            cart.push({ ...product, qty: 1 });
+        }
+        renderCart();
+    }
+
+    function removeFromCart(id) {
+        cart = cart.filter(item => item.id !== id);
+        renderCart();
+    }
+
+    function renderCart() {
+        const cartContainer = document.getElementById('cart-items');
+        const totalDisplay = document.getElementById('total-display');
+        
+        if (cart.length === 0) {
+            cartContainer.innerHTML = `
+                <div class="text-center text-muted mt-5 fade-in">
+                    <i class="fas fa-shopping-basket fa-3x mb-3 opacity-25"></i>
+                    <p>Ticket vacío</p>
+                </div>`;
+            totalDisplay.innerText = '$0.00';
+            return;
+        }
+
+        let html = '';
+        let total = 0;
+
+        cart.forEach(item => {
+            const subtotal = item.price * item.qty;
+            total += subtotal;
+            html += `
+                <div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2 fade-in">
+                    <div>
+                        <h6 class="mb-0 fw-bold">${item.qty}x ${item.name}</h6>
+                        <small class="text-muted">$${item.price.toFixed(2)} c/u</small>
+                    </div>
+                    <div class="text-end">
+                        <span class="fw-bold d-block">$${subtotal.toFixed(2)}</span>
+                        <i class="fas fa-trash-alt text-danger p-2" style="cursor:pointer" onclick="removeFromCart(${item.id})"></i>
+                    </div>
+                </div>
+            `;
+        });
+
+        cartContainer.innerHTML = html;
+        totalDisplay.innerText = `$${total.toFixed(2)}`;
+    }
+
+    // --- 5. BUSCADOR DE CLIENTES (MOCK) ---
+    function searchCustomer() {
+        const input = document.getElementById('customer-search').value;
+        const resultDiv = document.getElementById('customer-result');
+        
+        // Simulación de base de datos
+        if (input === '123') {
+            resultDiv.innerHTML = '<i class="fas fa-check-circle"></i> Juan Pérez (NIT: 123)';
+            resultDiv.className = 'mt-2 small text-success fw-bold';
+        } else if (input === '555') {
+            resultDiv.innerHTML = '<i class="fas fa-check-circle"></i> María López (Tel: 555)';
+            resultDiv.className = 'mt-2 small text-success fw-bold';
+        } else if (input.length > 2) {
+            resultDiv.innerHTML = '<i class="fas fa-exclamation-circle"></i> Cliente no encontrado';
+            resultDiv.className = 'mt-2 small text-danger fw-bold';
+        } else {
+            resultDiv.innerHTML = '';
+        }
+    }
+
+    function clearCustomer() {
+        document.getElementById('customer-search').value = '';
+        document.getElementById('customer-result').innerHTML = '';
+    }
+
+    // --- 6. PROCESAR PAGO ---
+    function processPayment(method) {
+        if (cart.length === 0) {
+            alert("El carrito está vacío.");
+            return;
+        }
+
+        const total = document.getElementById('total-display').innerText;
+        
+        // Llenar datos del modal
+        document.getElementById('invoice-detail').innerText = `Pago realizado con ${method}`;
+        document.getElementById('invoice-total').innerText = total;
+
+        // Mostrar Modal
+        const modal = new bootstrap.Modal(document.getElementById('modalFactura'));
+        modal.show();
+
+        // Limpiar sistema
+        cart = [];
+        renderCart();
+        clearCustomer();
+    }
+
+    // --- 7. GESTIÓN DE ENTREGAS ---
+    function markDelivered(btn) {
+        // Efecto visual: eliminar la fila de la tabla
+        const row = btn.closest('tr');
+        row.style.backgroundColor = '#d1e7dd'; // color verde suave
+        setTimeout(() => {
+            row.remove();
+            updateDeliveryBadge();
+        }, 300);
+    }
+
+    function updateDeliveryBadge() {
+        const badge = document.getElementById('delivery-badge');
+        let count = parseInt(badge.innerText);
+        if (count > 0) {
+            count--;
+            badge.innerText = count;
+            if(count === 0) badge.style.display = 'none';
+        }
+    }
+</script>
+
+</body>
+</html> -->
+
+
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POS - Cafetería 0 Colas</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <link rel="stylesheet" href="../css/estilos-cafeteria.css">
+
+    <style>
+        /* ESTILOS ESPECÍFICOS DEL POS */
+        body { 
+            background-color: var(--hueso-crema); 
+            height: 100vh; 
+            overflow: hidden; 
+            user-select: none; 
+        }
+        .pos-container { height: calc(100vh - 76px); margin-top: 0; }
+        
+        /* Panel Izquierdo */
+        .product-card { cursor: pointer; transition: all 0.2s ease; border: none; background-color: var(--blanco-nube); }
+        .product-card:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(61, 35, 23, 0.1) !important; }
+        .product-card:active { transform: scale(0.95); background-color: #f1f1f1; }
+        .product-img { height: 90px; background-color: var(--hueso-crema); display: flex; align-items: center; justify-content: center; color: var(--cafe-moka); border-radius: 8px; }
+        .scrollable-grid { height: calc(100vh - 240px); overflow-y: auto; padding-bottom: 50px; }
+        
+        /* Panel Derecho */
+        .ticket-panel { background: var(--blanco-nube); height: 100%; border-left: 2px solid var(--cafe-espresso); display: flex; flex-direction: column; box-shadow: -5px 0 25px rgba(0,0,0,0.05); }
+        .scrollable-list { flex-grow: 1; overflow-y: auto; }
+        .total-section { background-color: var(--hueso-crema); border-top: 2px solid var(--cafe-espresso); padding: 20px; }
+        .btn-payment { height: 60px; font-size: 1.2rem; font-weight: bold; border-radius: 12px; border: none; }
+        .btn-payment-cash { background-color: #198754; color: white; }
+        .btn-payment-card { background-color: var(--cafe-espresso); color: white; }
+        
+        /* Animaciones */
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-cafeteria shadow-sm">
+    <div class="container-fluid px-4">
+        <a class="navbar-brand p-0" href="../index.html">
+            <img src="../img/logo.png" alt="Cafetería 0 Colas" class="logo-navbar">
+        </a>
+        <div class="d-flex align-items-center">
+            <span class="me-3 text-muted d-none d-md-block"><i class="fas fa-user-circle me-1"></i> Cajero: <strong>Edwin López</strong></span>
+            <a href="../index.html" class="btn btn-outline-primary btn-sm rounded-pill">Salir</a>
+        </div>
+    </div>
+</nav>
+
+<div class="container-fluid p-0 pos-container">
+    <div class="row g-0 h-100">
+        
+        <div class="col-md-8 col-lg-8 p-3 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="fw-bold m-0 text-primary"><i class="fas fa-cash-register me-2"></i>Nueva Orden</h4>
+                <button class="btn btn-warning position-relative shadow-sm text-primary fw-bold" data-bs-toggle="modal" data-bs-target="#modalEntregas">
+                    <i class="fas fa-box-open me-1"></i> Pedidos Listos
+                    <span id="delivery-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">3</span>
+                </button>
+            </div>
+
+            <ul class="nav nav-pills mb-3" id="pills-tab">
+                <li class="nav-item"><button class="nav-link active rounded-pill px-3 border shadow-sm" onclick="filterCategory('all')">Todos</button></li>
+                <li class="nav-item"><button class="nav-link rounded-pill px-3 border shadow-sm" onclick="filterCategory('bebidas')"><i class="bi bi-cup-hot me-1"></i>Bebidas</button></li>
+                <li class="nav-item"><button class="nav-link rounded-pill px-3 border shadow-sm" onclick="filterCategory('desayunos')"><i class="bi bi-egg-fried me-1"></i>Desayunos</button></li>
+                <li class="nav-item"><button class="nav-link rounded-pill px-3 border shadow-sm" onclick="filterCategory('almuerzos')"><i class="bi bi-layout-text-sidebar-reverse me-1"></i>Almuerzos</button></li>
+                <li class="nav-item"><button class="nav-link rounded-pill px-3 border shadow-sm" onclick="filterCategory('postres')"><i class="bi bi-cake2 me-1"></i>Postres</button></li>
+                <li class="nav-item"><button class="nav-link rounded-pill px-3 border shadow-sm" onclick="filterCategory('snacks')"><i class="bi bi-basket2 me-1"></i>Snacks</button></li>
+            </ul>
+
+            <div class="scrollable-grid pe-2">
+                <div class="row g-3" id="product-grid">
+                    </div>
+            </div>
+        </div>
+
+        <div class="col-md-4 col-lg-4 ticket-panel">
+            
+            <div class="p-3 border-bottom bg-white">
+                <label class="small text-muted fw-bold mb-1">DATOS DEL CLIENTE</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
+                    <input type="text" id="customer-search" class="form-control border-start-0 ps-0" placeholder="NIT o Teléfono..." onkeyup="searchCustomer()">
+                    <button class="btn btn-outline-secondary" onclick="clearCustomer()"><i class="fas fa-times"></i></button>
+                </div>
+                <div id="customer-result" class="mt-2 small text-primary fw-bold" style="min-height: 20px;"></div>
+            </div>
+
+            <div class="scrollable-list p-3" id="cart-items">
+                <div class="text-center text-muted mt-5">
+                    <i class="fas fa-mug-hot fa-3x mb-3 opacity-25"></i>
+                    <p>Ticket vacío</p>
+                </div>
+            </div>
+
+            <div class="total-section shadow-lg">
+                <div class="d-flex justify-content-between mb-3 align-items-center">
+                    <span class="text-muted h5 m-0">Total a Pagar</span>
+                    <span class="fw-bold h1 text-primary m-0" id="total-display">Q.0.00</span>
+                </div>
+                <div class="row g-2">
+                    <div class="col-6"><button class="btn btn-payment-cash w-100 btn-payment shadow-sm" onclick="processPayment('Efectivo')"><i class="fas fa-money-bill-wave me-2"></i> Efectivo</button></div>
+                    <div class="col-6"><button class="btn btn-payment-card w-100 btn-payment shadow-sm" onclick="processPayment('Tarjeta')"><i class="fas fa-credit-card me-2"></i> Tarjeta</button></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalEntregas" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold">Pedidos Listos</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <table class="table table-striped mb-0 align-middle">
+                    <thead class="bg-light"><tr><th class="ps-4"># Pedido</th><th>Cliente</th><th>Origen</th><th>Tiempo</th><th class="text-end pe-4">Acción</th></tr></thead>
+                    <tbody>
+                        <tr>
+                            <td class="ps-4 fw-bold">#1024</td>
+                            <td>Juan P.</td>
+                            <td><span class="badge bg-info text-dark">App</span></td>
+                            <td class="text-danger fw-bold">12 min</td>
+                            <td class="text-end pe-4"><button class="btn btn-sm btn-success px-3 rounded-pill" onclick="markDelivered(this)">Entregar</button></td>
+                        </tr>
+                        <tr>
+                            <td class="ps-4 fw-bold">#1025</td>
+                            <td>Mesa 5</td>
+                            <td><span class="badge bg-secondary">Local</span></td>
+                            <td>8 min</td>
+                            <td class="text-end pe-4"><button class="btn btn-sm btn-success px-3 rounded-pill" onclick="markDelivered(this)">Entregar</button></td>
+                        </tr>
+                        <tr>
+                            <td class="ps-4 fw-bold">#1026</td>
+                            <td>UberEats</td>
+                            <td><span class="badge bg-dark">Ext</span></td>
+                            <td>5 min</td>
+                            <td class="text-end pe-4"><button class="btn btn-sm btn-success px-3 rounded-pill" onclick="markDelivered(this)">Entregar</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalFactura" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content text-center border-0 shadow-lg">
+            <div class="modal-body p-5">
+                <div class="text-success mb-3 animate__animated animate__bounceIn"><i class="fas fa-check-circle fa-5x"></i></div>
+                <h3 class="fw-bold text-primary">¡Pago Exitoso!</h3>
+                <p class="text-muted" id="invoice-detail">Pago realizado...</p>
+                <h4 class="mt-3 text-dark" id="invoice-client">Cliente: Consumidor Final</h4>
+                <h1 class="fw-bold my-4 text-accent" id="invoice-total">Q.0.00</h1>
+                <div class="d-grid gap-2 mt-4"><button class="btn btn-primary btn-lg rounded-pill" data-bs-dismiss="modal">Nueva Venta</button></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script src="../js/productos.js"></script>
+<script src="../js/clientes.js"></script>
+
+<script>
+    let cart = [];
+    let currentClient = { nombre: "Consumidor Final", nit: "CF" };
+    
+    document.addEventListener('DOMContentLoaded', () => {
+        renderProducts('all');
+    });
+
+    // --- PRODUCTOS ---
+    function renderProducts(filtro) {
+        const grid = document.getElementById('product-grid');
+        grid.innerHTML = '';
+        inventarioProductos.forEach(p => {
+            if (filtro === 'all' || p.categoria === filtro) {
+                const col = document.createElement('div');
+                col.className = 'col-6 col-md-4 col-lg-3 fade-in';
+                col.innerHTML = `
+                    <div class="card product-card shadow-sm h-100" onclick="addToCart(${p.id})">
+                        <div class="card-body p-2 text-center">
+                            <div class="product-img mb-2"><i class="bi ${p.icono} fs-1"></i></div>
+                            <h6 class="card-title mb-0 text-truncate text-dark fw-bold">${p.nombre}</h6>
+                            <p class="card-text fw-bold text-accent mt-1">Q.${p.precio.toFixed(2)}</p>
+                        </div>
+                    </div>`;
+                grid.appendChild(col);
+            }
+        });
+    }
+
+    function filterCategory(cat) {
+        document.querySelectorAll('.nav-link').forEach(btn => btn.classList.remove('active'));
+        event.currentTarget.classList.add('active');
+        renderProducts(cat);
+    }
+
+    // --- CLIENTES ---
+    function searchCustomer() {
+        const input = document.getElementById('customer-search').value.toLowerCase();
+        const resultDiv = document.getElementById('customer-result');
+        if (input.length < 1) { resultDiv.innerHTML = ''; return; }
+
+        const clienteEncontrado = baseDatosClientes.find(c => c.nit.toLowerCase() === input || c.telefono === input);
+
+        if (clienteEncontrado) {
+            currentClient = clienteEncontrado;
+            resultDiv.innerHTML = `<i class="fas fa-check-circle me-1"></i> ${clienteEncontrado.nombre}`;
+            resultDiv.className = 'mt-2 small text-success fw-bold';
+        } else {
+            currentClient = { nombre: "Consumidor Final", nit: "CF" };
+            resultDiv.innerHTML = '<i class="fas fa-exclamation-circle me-1"></i> No encontrado (CF)';
+            resultDiv.className = 'mt-2 small text-danger fw-bold';
+        }
+    }
+
+    function clearCustomer() {
+        document.getElementById('customer-search').value = '';
+        document.getElementById('customer-result').innerHTML = '';
+        currentClient = { nombre: "Consumidor Final", nit: "CF" };
+    }
+
+    // --- CARRITO ---
+    function addToCart(id) {
+        const product = inventarioProductos.find(p => p.id === id);
+        const existing = cart.find(item => item.id === id);
+        existing ? existing.qty++ : cart.push({ ...product, qty: 1 });
+        renderCart();
+    }
+
+    function removeFromCart(id) {
+        cart = cart.filter(item => item.id !== id);
+        renderCart();
+    }
+
+    function renderCart() {
+        const container = document.getElementById('cart-items');
+        const totalDisp = document.getElementById('total-display');
+        if (cart.length === 0) {
+            container.innerHTML = `<div class="text-center text-muted mt-5 fade-in"><i class="fas fa-mug-hot fa-3x mb-3 opacity-25"></i><p>Ticket vacío</p></div>`;
+            totalDisp.innerText = 'Q.0.00';
+            return;
+        }
+        let html = '', total = 0;
+        cart.forEach(item => {
+            const sub = item.precio * item.qty;
+            total += sub;
+            html += `<div class="d-flex justify-content-between align-items-center mb-3 border-bottom pb-2 fade-in">
+                <div><h6 class="mb-0 fw-bold text-dark">${item.qty}x ${item.nombre}</h6><small class="text-muted">Q.${item.precio.toFixed(2)} c/u</small></div>
+                <div class="text-end"><span class="fw-bold d-block text-primary">Q.${sub.toFixed(2)}</span><i class="fas fa-trash-alt text-danger p-2" style="cursor:pointer" onclick="removeFromCart(${item.id})"></i></div></div>`;
+        });
+        container.innerHTML = html;
+        totalDisp.innerText = `Q.${total.toFixed(2)}`;
+    }
+
+    // --- PAGO ---
+    function processPayment(method) {
+        if(cart.length === 0) { alert("Carrito vacío"); return; }
+        document.getElementById('invoice-detail').innerText = `Pago realizado con ${method}`;
+        document.getElementById('invoice-client').innerText = `Cliente: ${currentClient.nombre}`;
+        document.getElementById('invoice-total').innerText = document.getElementById('total-display').innerText;
+        new bootstrap.Modal(document.getElementById('modalFactura')).show();
+        cart = []; renderCart(); clearCustomer();
+    }
+    
+    // --- UTILS ---
+    function markDelivered(btn) {
+        btn.closest('tr').remove();
+        let badge = document.getElementById('delivery-badge');
+        let count = parseInt(badge.innerText) - 1;
+        badge.innerText = count;
+        if(count === 0) badge.style.display = 'none';
+    }
+</script>
+
+</body>
+</html>

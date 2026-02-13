@@ -1,0 +1,1090 @@
+<!-- <!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Gestión - Coffee Shop</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <link rel="stylesheet" href="../css/estilos-cafeteria.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body { background-color: #f8f9fa; font-family: 'Segoe UI', sans-serif; }
+        
+        /* Sidebar */
+        .sidebar { min-height: 100vh; background: #212529; color: white; transition: all 0.3s; }
+        .nav-link { color: #adb5bd; margin-bottom: 5px; border-radius: 5px; }
+        .nav-link:hover, .nav-link.active { background-color: #0d6efd; color: white; }
+        .nav-link i { width: 25px; }
+
+        /* KPI Cards */
+        .kpi-card { border: none; border-radius: 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); transition: transform 0.2s; }
+        .kpi-card:hover { transform: translateY(-5px); }
+        .icon-box { width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; border-radius: 12px; }
+
+        /* Tablas */
+        .table-hover tbody tr:hover { background-color: #f1f3f5; }
+        
+        /* Utilidades */
+        .role-badge { position: absolute; top: 15px; right: 20px; z-index: 1000; }
+        .section-view { display: none; animation: fadeIn 0.4s; }
+        .section-view.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid">
+    <div class="row">
+        
+        <div class="col-md-2 sidebar p-3 d-flex flex-column">
+            <h4 class="mb-4 text-white"><i class="fas fa-mug-hot"></i> CoffeeAdmin</h4>
+            
+            <div id="menu-admin" style="display:none;">
+                <small class="text-uppercase text-muted fw-bold">Master</small>
+                <nav class="nav flex-column mb-4">
+                    <a href="#" class="nav-link active" onclick="showSection('dashboard-admin', this)"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                    <a href="#" class="nav-link" onclick="showSection('users-admin', this)"><i class="fas fa-users-cog"></i> Staff & Roles</a>
+                    <a href="#" class="nav-link" onclick="showSection('reports-admin', this)"><i class="fas fa-chart-line"></i> Reportes</a>
+                </nav>
+            </div>
+
+            <div id="menu-assistant" style="display:none;">
+                <small class="text-uppercase text-muted fw-bold">Operaciones</small>
+                <nav class="nav flex-column">
+                    <a href="#" class="nav-link active" onclick="showSection('inventory-assist', this)"><i class="fas fa-boxes"></i> Inventario</a>
+                    <a href="#" class="nav-link" onclick="showSection('expenses-assist', this)"><i class="fas fa-receipt"></i> Gastos</a>
+                    <a href="#" class="nav-link" onclick="showSection('voids-assist', this)"><i class="fas fa-ban"></i> Anulaciones</a>
+                </nav>
+            </div>
+
+            <div class="mt-auto text-center border-top pt-3">
+                <small class="text-muted d-block mb-2">Usuario Actual:</small>
+                <strong id="current-user-name">Admin</strong>
+            </div>
+        </div>
+
+        <div class="col-md-10 p-4">
+            
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 id="page-title" class="fw-bold text-dark">Dashboard</h3>
+                
+                <div class="bg-white p-2 rounded shadow-sm border d-flex align-items-center">
+                    <span class="me-2 small text-muted">Vista Demo:</span>
+                    <select class="form-select form-select-sm" id="role-switcher" onchange="switchRole(this.value)">
+                        <option value="admin">👨‍💼 Administrador</option>
+                        <option value="assistant">👩‍💻 Asistente Admin</option>
+                    </select>
+                </div>
+            </div>
+
+            <section id="dashboard-admin" class="section-view active">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="card kpi-card p-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="text-muted mb-0">Ventas del Día</p>
+                                    <h3 class="fw-bold mb-0">$1,240.50</h3>
+                                </div>
+                                <div class="icon-box bg-success text-white"><i class="fas fa-dollar-sign fa-lg"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card kpi-card p-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="text-muted mb-0">Puntos Canjeados</p>
+                                    <h3 class="fw-bold mb-0">850 pts</h3>
+                                </div>
+                                <div class="icon-box bg-warning text-dark"><i class="fas fa-star fa-lg"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card kpi-card p-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="text-muted mb-0">Stock Crítico</p>
+                                    <h3 class="fw-bold mb-0 text-danger">3 Ítems</h3>
+                                </div>
+                                <div class="icon-box bg-danger text-white"><i class="fas fa-exclamation-triangle fa-lg"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0 fw-bold"><i class="fas fa-inbox text-primary"></i> Centro de Aprobaciones</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Tipo</th>
+                                        <th>Solicitante</th>
+                                        <th>Detalle</th>
+                                        <th>Monto/Valor</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="approval-list">
+                                    </tbody>
+                            </table>
+                        </div>
+                        <div id="empty-state" class="text-center p-4 text-muted" style="display:none;">
+                            <i class="fas fa-check-circle fa-2x mb-2"></i>
+                            <p>¡Todo al día! No hay solicitudes pendientes.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card shadow-sm h-100">
+                            <div class="card-body">
+                                <h6 class="fw-bold">Generador de Cortesía</h6>
+                                <p class="small text-muted">Crea un código único para un cliente insatisfecho.</p>
+                                <button class="btn btn-outline-primary btn-sm" onclick="generateCoupon()">
+                                    <i class="fas fa-ticket-alt"></i> Generar Cupón Café
+                                </button>
+                                <div id="coupon-result" class="mt-2 text-success fw-bold"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="users-admin" class="section-view">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Personal (Staff)</h5>
+                        <button class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Nuevo Empleado</button>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-hover mb-0">
+                            <thead><tr><th>Nombre</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
+                            <tbody>
+                                <tr>
+                                    <td>Ana García</td>
+                                    <td><span class="badge bg-info">Cajero</span></td>
+                                    <td><span class="badge bg-success">Activo</span></td>
+                                    <td><button class="btn btn-sm btn-light"><i class="fas fa-edit"></i></button></td>
+                                </tr>
+                                <tr>
+                                    <td>Carlos Ruiz</td>
+                                    <td><span class="badge bg-secondary">Cocinero</span></td>
+                                    <td><span class="badge bg-success">Activo</span></td>
+                                    <td><button class="btn btn-sm btn-light"><i class="fas fa-edit"></i></button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="inventory-assist" class="section-view">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="card shadow-sm">
+                            <div class="card-header bg-white">
+                                <h5 class="mb-0">Ingreso de Stock</h5>
+                            </div>
+                            <div class="card-body">
+                                <table class="table">
+                                    <thead><tr><th>Insumo</th><th>Stock Actual</th><th>Acción</th></tr></thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>Leche Entera (Litros)</td>
+                                            <td class="text-danger fw-bold">2 L</td>
+                                            <td><button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#modalStock"><i class="fas fa-plus"></i> Sumar</button></td>
+                                        </tr>
+                                        <tr>
+                                            <td>Café Grano (Kg)</td>
+                                            <td class="text-success">15 Kg</td>
+                                            <td><button class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#modalStock"><i class="fas fa-plus"></i> Sumar</button></td>
+                                        </tr>
+                                        <tr>
+                                            <td>Vasos 12oz</td>
+                                            <td class="text-warning">50 Unid.</td>
+                                            <td><button class="btn btn-sm btn-warning text-dark"><i class="fas fa-truck"></i> Pedir Compra</button></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="expenses-assist" class="section-view">
+                <div class="card shadow-sm col-md-8 mx-auto">
+                    <div class="card-header bg-white">
+                        <h5 class="mb-0">Registrar Gasto Operativo</h5>
+                    </div>
+                    <div class="card-body">
+                        <form onsubmit="submitExpense(event)">
+                            <div class="mb-3">
+                                <label class="form-label">Descripción</label>
+                                <input type="text" class="form-control" placeholder="Ej: Compra de hielo extra" required id="expense-desc">
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Monto ($)</label>
+                                    <input type="number" class="form-control" placeholder="0.00" required id="expense-amount">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">Comprobante</label>
+                                    <input type="file" class="form-control">
+                                </div>
+                            </div>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary">Registrar y Enviar a Aprobación</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <section id="voids-assist" class="section-view">
+                <div class="card shadow-sm">
+                    <div class="card-body">
+                        <h5 class="mb-3">Buscar Transacción para Anular</h5>
+                        <div class="input-group mb-4">
+                            <input type="text" class="form-control" placeholder="Ingrese # Ticket o ID Transacción" id="void-search">
+                            <button class="btn btn-primary" onclick="searchTransaction()">Buscar</button>
+                        </div>
+
+                        <div id="transaction-result" style="display:none;" class="border rounded p-3 bg-light">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>Ticket #FAC-00921</strong>
+                                    <p class="mb-0 text-muted small">Monto: $12.50 | Cajero: Ana G. | Hora: 10:30 AM</p>
+                                </div>
+                                <button class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#modalVoid">
+                                    <i class="fas fa-ban"></i> Solicitar Anulación
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalStock" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Sumar Stock</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="number" class="form-control" placeholder="Cantidad a ingresar">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal" onclick="showToast('Stock actualizado correctamente')">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalVoid" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Solicitud de Anulación</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-danger"><i class="fas fa-exclamation-circle"></i> Esta acción no anula la venta inmediatamente. Se enviará una alerta al Administrador.</p>
+                <label class="form-label">Motivo:</label>
+                <textarea class="form-control" rows="3" id="void-reason" placeholder="Ej: Error de cobro, cliente devolvió producto..."></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger" onclick="submitVoidRequest()">Enviar Solicitud</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
+    <div id="liveToast" class="toast align-items-center text-white bg-primary border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body" id="toast-message">
+                Acción realizada.
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // --- DATOS SIMULADOS (STATE) ---
+    // Esta lista alimenta la bandeja de entrada del Admin
+    let approvalQueue = [
+        { id: 1, type: 'gasto', user: 'Asistente', detail: 'Compra Servilletas', amount: '$15.00', status: 'pending' },
+        { id: 2, type: 'anulacion', user: 'Cajero Ana', detail: 'Ticket #8821 (Error)', amount: '$5.50', status: 'pending' }
+    ];
+
+    // --- 1. GESTIÓN DE VISTAS Y ROLES ---
+    function switchRole(role) {
+        const adminMenu = document.getElementById('menu-admin');
+        const assistMenu = document.getElementById('menu-assistant');
+        const userName = document.getElementById('current-user-name');
+        const title = document.getElementById('page-title');
+
+        // Ocultar todas las secciones primero
+        document.querySelectorAll('.section-view').forEach(el => el.classList.remove('active'));
+
+        if (role === 'admin') {
+            adminMenu.style.display = 'block';
+            assistMenu.style.display = 'none';
+            userName.innerText = 'Administrador';
+            title.innerText = 'Dashboard Master';
+            showSection('dashboard-admin');
+            renderApprovals(); // Refrescar lista
+        } else {
+            adminMenu.style.display = 'none';
+            assistMenu.style.display = 'block';
+            userName.innerText = 'Asistente';
+            title.innerText = 'Panel Operativo';
+            showSection('inventory-assist');
+        }
+    }
+
+    function showSection(sectionId, element) {
+        // Ocultar todas
+        document.querySelectorAll('.section-view').forEach(el => el.classList.remove('active'));
+        // Mostrar seleccionada
+        document.getElementById(sectionId).classList.add('active');
+        
+        // Actualizar active en sidebar
+        if(element) {
+            document.querySelectorAll('.nav-link').forEach(nav => nav.classList.remove('active'));
+            element.classList.add('active');
+        }
+    }
+
+    // --- 2. FUNCIONES DEL ASISTENTE ---
+    
+    // Simular búsqueda de transacción
+    function searchTransaction() {
+        const val = document.getElementById('void-search').value;
+        const res = document.getElementById('transaction-result');
+        if(val.length > 0) {
+            res.style.display = 'block';
+        } else {
+            alert('Ingrese un número de ticket');
+        }
+    }
+
+    // Enviar solicitud de anulación
+    function submitVoidRequest() {
+        const reason = document.getElementById('void-reason').value;
+        // Agregar a la cola del Admin
+        approvalQueue.push({
+            id: Date.now(),
+            type: 'anulacion',
+            user: 'Asistente',
+            detail: `Ticket #FAC-00921 (${reason})`,
+            amount: '$12.50',
+            status: 'pending'
+        });
+        
+        // Cerrar modal y notificar
+        const modal = bootstrap.Modal.getInstance(document.getElementById('modalVoid'));
+        modal.hide();
+        document.getElementById('transaction-result').style.display = 'none';
+        document.getElementById('void-search').value = '';
+        showToast('Solicitud enviada al Administrador');
+    }
+
+    // Enviar gasto
+    function submitExpense(e) {
+        e.preventDefault();
+        const desc = document.getElementById('expense-desc').value;
+        const amt = document.getElementById('expense-amount').value;
+
+        approvalQueue.push({
+            id: Date.now(),
+            type: 'gasto',
+            user: 'Asistente',
+            detail: desc,
+            amount: `$${amt}`,
+            status: 'pending'
+        });
+
+        e.target.reset();
+        showToast('Gasto registrado. Pendiente de aprobación.');
+    }
+
+    // --- 3. FUNCIONES DEL ADMINISTRADOR ---
+
+    function renderApprovals() {
+        const tbody = document.getElementById('approval-list');
+        const emptyState = document.getElementById('empty-state');
+        tbody.innerHTML = '';
+
+        const pendingItems = approvalQueue.filter(i => i.status === 'pending');
+
+        if (pendingItems.length === 0) {
+            emptyState.style.display = 'block';
+            return;
+        }
+        emptyState.style.display = 'none';
+
+        pendingItems.forEach(item => {
+            // Estilos según tipo
+            let badge = item.type === 'gasto' 
+                ? '<span class="badge bg-warning text-dark">Gasto</span>' 
+                : '<span class="badge bg-danger">Anulación</span>';
+
+            let row = `
+                <tr>
+                    <td>${badge}</td>
+                    <td>${item.user}</td>
+                    <td>${item.detail}</td>
+                    <td class="fw-bold">${item.amount}</td>
+                    <td>
+                        <button class="btn btn-sm btn-success" onclick="approveItem(${item.id})"><i class="fas fa-check"></i></button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="rejectItem(${item.id})"><i class="fas fa-times"></i></button>
+                    </td>
+                </tr>
+            `;
+            tbody.innerHTML += row;
+        });
+    }
+
+    function approveItem(id) {
+        const item = approvalQueue.find(i => i.id === id);
+        item.status = 'approved';
+        renderApprovals();
+        showToast('Solicitud Aprobada');
+    }
+
+    function rejectItem(id) {
+        const item = approvalQueue.find(i => i.id === id);
+        item.status = 'rejected';
+        renderApprovals();
+        showToast('Solicitud Rechazada', 'bg-danger');
+    }
+
+    function generateCoupon() {
+        const code = 'CAF-' + Math.floor(Math.random() * 10000);
+        document.getElementById('coupon-result').innerText = `Código: ${code}`;
+    }
+
+    // --- UTILIDADES ---
+    function showToast(msg, bgClass = 'bg-primary') {
+        const toastEl = document.getElementById('liveToast');
+        toastEl.className = `toast align-items-center text-white border-0 ${bgClass}`;
+        document.getElementById('toast-message').innerText = msg;
+        const toast = new bootstrap.Toast(toastEl);
+        toast.show();
+    }
+
+    // Inicializar
+    window.onload = () => switchRole('admin'); // Empezar como Admin por defecto
+
+</script>
+
+</body>
+</html> -->
+
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Gestión - Coffee Shop</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    
+    <link rel="stylesheet" href="../css/estilos-cafeteria.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* --- ESTILOS ADMIN BRANDED --- */
+        
+        :root {
+            /* Aseguramos las variables por si acaso no cargan del archivo externo */
+            --cafe-espresso: #2c1e19;
+            --dorado-vapor: #eeb609;
+            --hueso-crema: #F9F7F2;
+            --blanco-nube: #ffffff;
+        }
+
+        body { 
+            background-color: var(--hueso-crema); 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            color: #333;
+        }
+        
+        /* Sidebar Personalizado */
+        .sidebar { 
+            min-height: 100vh; 
+            background-color: var(--cafe-espresso); 
+            color: white; 
+            border-right: 4px solid var(--dorado-vapor);
+            box-shadow: 4px 0 10px rgba(0,0,0,0.1);
+        }
+
+        .sidebar h4 {
+            color: var(--dorado-vapor);
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .sidebar small {
+            color: rgba(255, 255, 255, 0.5);
+            letter-spacing: 1px;
+        }
+
+        .nav-link { 
+            color: rgba(255, 255, 255, 0.7); 
+            margin-bottom: 8px; 
+            border-radius: 8px; 
+            transition: all 0.3s;
+            font-weight: 500;
+        }
+        
+        .nav-link:hover { 
+            background-color: rgba(255, 255, 255, 0.1); 
+            color: white; 
+            padding-left: 20px; /* Efecto de desplazamiento */
+        }
+        
+        .nav-link.active { 
+            background-color: var(--dorado-vapor); 
+            color: var(--cafe-espresso); 
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+        
+        .nav-link i { width: 25px; text-align: center; }
+
+        /* KPI Cards */
+        .kpi-card { 
+            border: none; 
+            border-radius: 12px; 
+            background-color: var(--blanco-nube);
+            box-shadow: 0 4px 6px rgba(44, 30, 25, 0.05); 
+            transition: transform 0.2s, box-shadow 0.2s; 
+        }
+        
+        .kpi-card:hover { 
+            transform: translateY(-5px); 
+            box-shadow: 0 10px 15px rgba(44, 30, 25, 0.1); 
+        }
+        
+        .icon-box { 
+            width: 50px; height: 50px; 
+            display: flex; align-items: center; justify-content: center; 
+            border-radius: 12px; 
+            font-size: 1.2rem;
+        }
+
+        /* Estilos específicos de iconos para mantener semántica pero bonita */
+        .icon-money { background-color: #d1e7dd; color: #198754; }
+        .icon-points { background-color: #fff3cd; color: #856404; }
+        .icon-alert { background-color: #f8d7da; color: #842029; }
+
+        /* Botones y Elementos */
+        .btn-primary {
+            background-color: var(--cafe-espresso);
+            border-color: var(--cafe-espresso);
+        }
+        .btn-primary:hover {
+            background-color: #1a120f;
+            border-color: #1a120f;
+        }
+
+        .card-header {
+            background-color: transparent;
+            border-bottom: 2px solid rgba(0,0,0,0.05);
+            font-weight: bold;
+            color: var(--cafe-espresso);
+        }
+
+        /* Tablas */
+        .table-hover tbody tr:hover { background-color: rgba(238, 182, 9, 0.05); }
+        thead.table-light th {
+            background-color: #e9ecef;
+            color: var(--cafe-espresso);
+            font-weight: bold;
+        }
+        
+        /* Utilidades */
+        .section-view { display: none; animation: fadeIn 0.4s; }
+        .section-view.active { display: block; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="container-fluid">
+    <div class="row">
+        
+        <div class="col-md-2 sidebar p-4 d-flex flex-column">
+            <h4 class="mb-4"><i class="fas fa-mug-hot me-2"></i>CoffeeAdmin</h4>
+            
+            <div id="menu-admin" style="display:none;">
+                <small class="text-uppercase mb-2 d-block">Gestión Master</small>
+                <nav class="nav flex-column mb-4">
+                    <a href="#" class="nav-link active" onclick="showSection('dashboard-admin', this)"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                    <a href="#" class="nav-link" onclick="showSection('users-admin', this)"><i class="fas fa-users-cog"></i> Staff & Roles</a>
+                    <a href="#" class="nav-link" onclick="showSection('reports-admin', this)"><i class="fas fa-chart-line"></i> Reportes</a>
+                </nav>
+            </div>
+
+            <div id="menu-assistant" style="display:none;">
+                <small class="text-uppercase mb-2 d-block">Operaciones</small>
+                <nav class="nav flex-column">
+                    <a href="#" class="nav-link active" onclick="showSection('inventory-assist', this)"><i class="fas fa-boxes"></i> Inventario</a>
+                    <a href="#" class="nav-link" onclick="showSection('expenses-assist', this)"><i class="fas fa-receipt"></i> Gastos</a>
+                    <a href="#" class="nav-link" onclick="showSection('voids-assist', this)"><i class="fas fa-ban"></i> Anulaciones</a>
+                </nav>
+            </div>
+
+            <div class="mt-auto pt-3 border-top border-secondary">
+                <div class="d-flex align-items-center">
+                    <div class="rounded-circle bg-light text-dark d-flex align-items-center justify-content-center me-2" style="width: 35px; height: 35px;">
+                        <i class="fas fa-user"></i>
+                    </div>
+                    <div>
+                        <small class="d-block text-white-50" style="font-size: 0.7rem;">Conectado como:</small>
+                        <strong id="current-user-name" class="text-warning">Admin</strong>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-10 p-4">
+            
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 id="page-title" class="fw-bold" style="color: var(--cafe-espresso);">Dashboard General</h3>
+                
+                <div class="bg-white p-2 rounded shadow-sm border d-flex align-items-center">
+                    <span class="me-2 small text-muted fw-bold">VISTA DEMO:</span>
+                    <select class="form-select form-select-sm border-0 bg-light" id="role-switcher" onchange="switchRole(this.value)">
+                        <option value="admin">👨‍💼 Administrador</option>
+                        <option value="assistant">👩‍💻 Asistente / Encargado</option>
+                    </select>
+                </div>
+            </div>
+
+            <section id="dashboard-admin" class="section-view active">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="card kpi-card p-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="text-muted mb-0 small text-uppercase fw-bold">Ventas del Día</p>
+                                    <h3 class="fw-bold mb-0 text-dark">Q.1,240.50</h3>
+                                </div>
+                                <div class="icon-box icon-money"><i class="fas fa-dollar-sign"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card kpi-card p-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="text-muted mb-0 small text-uppercase fw-bold">Puntos Canjeados</p>
+                                    <h3 class="fw-bold mb-0 text-dark">850 pts</h3>
+                                </div>
+                                <div class="icon-box icon-points"><i class="fas fa-star"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card kpi-card p-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <p class="text-muted mb-0 small text-uppercase fw-bold">Alertas Stock</p>
+                                    <h3 class="fw-bold mb-0 text-danger">3 Ítems</h3>
+                                </div>
+                                <div class="icon-box icon-alert"><i class="fas fa-exclamation-triangle"></i></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm mb-4 border-0">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0 fw-bold"><i class="fas fa-inbox me-2 text-primary"></i>Centro de Aprobaciones</h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table align-middle mb-0 table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Tipo</th>
+                                        <th>Solicitante</th>
+                                        <th>Detalle</th>
+                                        <th>Monto/Valor</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="approval-list">
+                                    </tbody>
+                            </table>
+                        </div>
+                        <div id="empty-state" class="text-center p-5 text-muted" style="display:none;">
+                            <i class="fas fa-check-circle fa-3x mb-3 text-success opacity-50"></i>
+                            <p>¡Todo al día! No hay solicitudes pendientes.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card shadow-sm h-100 border-0">
+                            <div class="card-body">
+                                <h6 class="fw-bold text-primary">Generador de Cortesía</h6>
+                                <p class="small text-muted">Crea un código único para compensar a un cliente.</p>
+                                <button class="btn btn-outline-primary btn-sm rounded-pill" onclick="generateCoupon()">
+                                    <i class="fas fa-ticket-alt me-1"></i> Generar Cupón
+                                </button>
+                                <div id="coupon-result" class="mt-3 p-2 bg-light rounded text-center text-success fw-bold font-monospace border border-success border-opacity-25" style="min-height: 40px;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="users-admin" class="section-view">
+                <div class="card shadow-sm border-0">
+                    <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                        <h5 class="mb-0">Personal (Staff)</h5>
+                        <button class="btn btn-primary btn-sm rounded-pill px-3"><i class="fas fa-plus me-1"></i> Nuevo Empleado</button>
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-hover mb-0 align-middle">
+                            <thead class="table-light"><tr><th>Nombre</th><th>Rol</th><th>Estado</th><th>Acciones</th></tr></thead>
+                            <tbody>
+                                <tr>
+                                    <td class="fw-bold">Ana García</td>
+                                    <td><span class="badge bg-info text-dark">Cajero</span></td>
+                                    <td><span class="badge bg-success">Activo</span></td>
+                                    <td><button class="btn btn-sm btn-light text-primary"><i class="fas fa-edit"></i></button></td>
+                                </tr>
+                                <tr>
+                                    <td class="fw-bold">Carlos Ruiz</td>
+                                    <td><span class="badge bg-secondary">Cocinero</span></td>
+                                    <td><span class="badge bg-success">Activo</span></td>
+                                    <td><button class="btn btn-sm btn-light text-primary"><i class="fas fa-edit"></i></button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="inventory-assist" class="section-view">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="card shadow-sm border-0">
+                            <div class="card-header bg-white py-3">
+                                <h5 class="mb-0">Ingreso Rápido de Stock</h5>
+                            </div>
+                            <div class="card-body">
+                                <table class="table align-middle">
+                                    <thead class="table-light"><tr><th>Insumo</th><th>Stock Actual</th><th>Acción</th></tr></thead>
+                                    <tbody>
+                                        <tr>
+                                            <td>Leche Entera (Litros)</td>
+                                            <td><span class="badge bg-danger rounded-pill">Crítico: 2 L</span></td>
+                                            <td><button class="btn btn-sm btn-outline-success rounded-pill" data-bs-toggle="modal" data-bs-target="#modalStock"><i class="fas fa-plus"></i> Reabastecer</button></td>
+                                        </tr>
+                                        <tr>
+                                            <td>Café Grano (Kg)</td>
+                                            <td class="text-success fw-bold">15 Kg</td>
+                                            <td><button class="btn btn-sm btn-outline-success rounded-pill" data-bs-toggle="modal" data-bs-target="#modalStock"><i class="fas fa-plus"></i> Reabastecer</button></td>
+                                        </tr>
+                                        <tr>
+                                            <td>Vasos 12oz</td>
+                                            <td class="text-warning fw-bold">50 Unid.</td>
+                                            <td><button class="btn btn-sm btn-warning text-dark rounded-pill"><i class="fas fa-truck"></i> Solicitar Compra</button></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="expenses-assist" class="section-view">
+                <div class="card shadow-sm col-md-8 mx-auto border-0">
+                    <div class="card-header bg-white py-3">
+                        <h5 class="mb-0">Registrar Gasto Operativo</h5>
+                    </div>
+                    <div class="card-body">
+                        <form onsubmit="submitExpense(event)">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Descripción del Gasto</label>
+                                <input type="text" class="form-control" placeholder="Ej: Compra de hielo de emergencia" required id="expense-desc">
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Monto (Q)</label>
+                                    <input type="number" class="form-control" placeholder="0.00" required id="expense-amount">
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label fw-bold">Foto Comprobante</label>
+                                    <input type="file" class="form-control">
+                                </div>
+                            </div>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-primary rounded-pill py-2">Registrar y Solicitar Aprobación</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <section id="voids-assist" class="section-view">
+                <div class="card shadow-sm border-0">
+                    <div class="card-body p-4">
+                        <h5 class="mb-3 text-primary">Buscar Transacción para Anular</h5>
+                        <div class="input-group mb-4 shadow-sm">
+                            <input type="text" class="form-control border-end-0" placeholder="Ingrese # Ticket o ID Transacción" id="void-search">
+                            <button class="btn btn-light border border-start-0 text-primary" onclick="searchTransaction()"><i class="fas fa-search"></i> Buscar</button>
+                        </div>
+
+                        <div id="transaction-result" style="display:none;" class="border rounded p-3 bg-light fade-in">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong class="d-block text-dark"><i class="fas fa-receipt me-2"></i>Ticket #FAC-00921</strong>
+                                    <span class="text-muted small">Monto: Q.12.50 | Cajero: Ana G. | Hora: 10:30 AM</span>
+                                </div>
+                                <button class="btn btn-danger btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#modalVoid">
+                                    Solicitar Anulación
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalStock" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Sumar Stock</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <label class="form-label">Cantidad a ingresar</label>
+                <input type="number" class="form-control" placeholder="0">
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-primary rounded-pill px-4" data-bs-dismiss="modal" onclick="showToast('Stock actualizado correctamente')">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalVoid" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Solicitud de Anulación</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-warning small d-flex align-items-center">
+                    <i class="fas fa-exclamation-triangle me-2 fs-4"></i>
+                    <div>Esta acción requiere aprobación del Administrador.</div>
+                </div>
+                <label class="form-label fw-bold">Motivo de la anulación:</label>
+                <textarea class="form-control" rows="3" id="void-reason" placeholder="Ej: Cliente solicitó cambio, error en cobro..."></textarea>
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger rounded-pill px-4" onclick="submitVoidRequest()">Enviar Solicitud</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 11">
+    <div id="liveToast" class="toast align-items-center text-white border-0 shadow-lg" role="alert" aria-live="assertive" aria-atomic="true" style="background-color: var(--cafe-espresso);">
+        <div class="d-flex">
+            <div class="toast-body" id="toast-message">
+                Acción realizada.
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // --- LÓGICA DE NEGOCIO (INTACTA) ---
+    
+    let approvalQueue = [
+        { id: 1, type: 'gasto', user: 'Asistente', detail: 'Compra Servilletas', amount: 'Q.15.00', status: 'pending' },
+        { id: 2, type: 'anulacion', user: 'Cajero Ana', detail: 'Ticket #8821 (Error)', amount: 'Q.5.50', status: 'pending' }
+    ];
+
+    function switchRole(role) {
+        const adminMenu = document.getElementById('menu-admin');
+        const assistMenu = document.getElementById('menu-assistant');
+        const userName = document.getElementById('current-user-name');
+        const title = document.getElementById('page-title');
+
+        document.querySelectorAll('.section-view').forEach(el => el.classList.remove('active'));
+
+        if (role === 'admin') {
+            adminMenu.style.display = 'block';
+            assistMenu.style.display = 'none';
+            userName.innerText = 'Administrador';
+            title.innerText = 'Dashboard Master';
+            showSection('dashboard-admin');
+            renderApprovals(); 
+        } else {
+            adminMenu.style.display = 'none';
+            assistMenu.style.display = 'block';
+            userName.innerText = 'Asistente';
+            title.innerText = 'Panel Operativo';
+            showSection('inventory-assist');
+        }
+    }
+
+    function showSection(sectionId, element) {
+        document.querySelectorAll('.section-view').forEach(el => el.classList.remove('active'));
+        document.getElementById(sectionId).classList.add('active');
+        
+        if(element) {
+            document.querySelectorAll('.nav-link').forEach(nav => nav.classList.remove('active'));
+            element.classList.add('active');
+        }
+    }
+
+    function searchTransaction() {
+        const val = document.getElementById('void-search').value;
+        const res = document.getElementById('transaction-result');
+        if(val.length > 0) { res.style.display = 'block'; } else { alert('Ingrese un número de ticket'); }
+    }
+
+    function submitVoidRequest() {
+        const reason = document.getElementById('void-reason').value;
+        approvalQueue.push({
+            id: Date.now(),
+            type: 'anulacion',
+            user: 'Asistente',
+            detail: `Ticket #FAC-00921 (${reason})`,
+            amount: 'Q.12.50',
+            status: 'pending'
+        });
+        
+        bootstrap.Modal.getInstance(document.getElementById('modalVoid')).hide();
+        document.getElementById('transaction-result').style.display = 'none';
+        document.getElementById('void-search').value = '';
+        showToast('Solicitud enviada al Administrador');
+    }
+
+    function submitExpense(e) {
+        e.preventDefault();
+        const desc = document.getElementById('expense-desc').value;
+        const amt = document.getElementById('expense-amount').value;
+
+        approvalQueue.push({
+            id: Date.now(),
+            type: 'gasto',
+            user: 'Asistente',
+            detail: desc,
+            amount: `Q.${amt}`,
+            status: 'pending'
+        });
+
+        e.target.reset();
+        showToast('Gasto registrado. Pendiente de aprobación.');
+    }
+
+    function renderApprovals() {
+        const tbody = document.getElementById('approval-list');
+        const emptyState = document.getElementById('empty-state');
+        tbody.innerHTML = '';
+
+        const pendingItems = approvalQueue.filter(i => i.status === 'pending');
+
+        if (pendingItems.length === 0) {
+            emptyState.style.display = 'block';
+            return;
+        }
+        emptyState.style.display = 'none';
+
+        pendingItems.forEach(item => {
+            let badge = item.type === 'gasto' 
+                ? '<span class="badge bg-warning text-dark">Gasto</span>' 
+                : '<span class="badge bg-danger">Anulación</span>';
+
+            let row = `
+                <tr>
+                    <td>${badge}</td>
+                    <td>${item.user}</td>
+                    <td>${item.detail}</td>
+                    <td class="fw-bold">${item.amount}</td>
+                    <td>
+                        <button class="btn btn-sm btn-success rounded-circle" onclick="approveItem(${item.id})"><i class="fas fa-check"></i></button>
+                        <button class="btn btn-sm btn-outline-danger rounded-circle" onclick="rejectItem(${item.id})"><i class="fas fa-times"></i></button>
+                    </td>
+                </tr>
+            `;
+            tbody.innerHTML += row;
+        });
+    }
+
+    function approveItem(id) {
+        const item = approvalQueue.find(i => i.id === id);
+        item.status = 'approved';
+        renderApprovals();
+        showToast('Solicitud Aprobada');
+    }
+
+    function rejectItem(id) {
+        const item = approvalQueue.find(i => i.id === id);
+        item.status = 'rejected';
+        renderApprovals();
+        showToast('Solicitud Rechazada');
+    }
+
+    function generateCoupon() {
+        const code = 'CAF-' + Math.floor(Math.random() * 10000);
+        document.getElementById('coupon-result').innerText = `CÓDIGO: ${code}`;
+    }
+
+    function showToast(msg) {
+        const toastEl = document.getElementById('liveToast');
+        document.getElementById('toast-message').innerText = msg;
+        new bootstrap.Toast(toastEl).show();
+    }
+
+    window.onload = () => switchRole('admin'); 
+</script>
+
+</body>
+</html>

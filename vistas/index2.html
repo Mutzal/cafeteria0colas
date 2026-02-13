@@ -1,0 +1,1742 @@
+<!-- <!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodApp SPA - Fidelización Pro</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        /* ESTILOS PERSONALIZADOS */
+        body { background-color: #f4f6f9; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        /* Animaciones y Cards */
+        .fade-in { animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .product-card { transition: transform 0.2s; cursor: pointer; border: none; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .product-card:hover { transform: translateY(-5px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); }
+        
+        /* --- Wizard de Tracking con Iconos --- */
+        .step-wizard-list { list-style-type: none; display: flex; padding: 20px 0; position: relative; z-index: 10; justify-content: space-between; }
+        .step-wizard-item { flex: 1; text-align: center; position: relative; min-width: 80px; }
+        
+        /* Línea conectora */
+        .step-wizard-item + .step-wizard-item:after { content: ""; position: absolute; left: 0; top: 25px; background: #dee2e6; width: 100%; height: 3px; transform: translateX(-50%); z-index: -10; }
+        
+        /* Círculo contenedor del icono */
+        .progress-count { 
+            height: 50px; 
+            width: 50px; 
+            display: inline-flex; 
+            align-items: center; 
+            justify-content: center;
+            background: #dee2e6; 
+            border-radius: 50%; 
+            color: #fff; 
+            font-size: 1.2rem; 
+            position: relative;
+            z-index: 2; 
+        }
+        
+        /* Colores de estado (VERDE) */
+        .active-step .progress-count { 
+            background: #198754; 
+            box-shadow: 0 0 0 5px rgba(25, 135, 84, 0.2); 
+        }
+        
+        .completed-step .progress-count { background: #198754; }
+        
+        /* Color de línea y círculos futuros cuando un paso está activo (Gris) */
+        .active-step ~ .step-wizard-item .progress-count { background: #e9ecef; color: #6c757d; }
+        
+        /* Utilidades */
+        .cursor-pointer { cursor: pointer; }
+        #app { min-height: 80vh; padding-bottom: 50px; }
+        
+        /* Estilos específicos para la validación */
+        .check-animation { animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes popIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* Estilo Ticket QR */
+        .ticket-qr {
+            background-color: #fff;
+            border: 2px dashed #ccc;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        /* Scanner Animation Overlay */
+        .scan-line {
+            width: 100%;
+            height: 2px;
+            background: #00ff00;
+            box-shadow: 0 0 4px #00ff00;
+            animation: scan 1.5s infinite linear;
+            position: relative;
+        }
+        @keyframes scan { 0% { top: -10px; opacity: 0; } 50% { opacity: 1; } 100% { top: 50px; opacity: 0; } }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark sticky-top" id="main-nav" style="display:none;">
+        <div class="container">
+            <a class="navbar-brand cursor-pointer" onclick="router('home')">FoodApp SPA</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto align-items-center">
+                    <li class="nav-item">
+                        <a class="nav-link" onclick="router('home')">Menú</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link cursor-pointer text-warning" onclick="openSurveyModal(false)">
+                            <i class="fa fa-star"></i> Realizar encuesta
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link position-relative cursor-pointer" onclick="router('cart')">
+                            <i class="fa fa-shopping-cart"></i>
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="cart-badge">0</span>
+                        </a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fa fa-user-circle"></i> <span id="nav-username">Usuario</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><a class="dropdown-item" onclick="router('profile')">Mi Wallet & QR</a></li>
+                            <li><a class="dropdown-item" onclick="router('tracking')">Seguimiento</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" onclick="logout()">Cerrar Sesión</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div id="app" class="container mt-4"></div>
+
+    <div class="modal fade" id="timeModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-warning">
+                    <h5 class="modal-title">⏱️ Tiempo Estimado</h5>
+                </div>
+                <div class="modal-body text-center">
+                    <p class="mb-0">Tu pedido estará listo en:</p>
+                    <h1 class="display-3 fw-bold">35 <span class="fs-4">min</span></h1>
+                    <small class="text-muted">Basado en la carga actual de la cocina</small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-success fw-bold" onclick="finalizeCheckout()">Aceptar Tiempo y Pagar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="surveyModal" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title"><i class="fa fa-clipboard-check"></i> Encuesta de Satisfacción</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    
+                    <div id="survey-step-invoice">
+                        <div id="manual-input-section">
+                            <p class="text-muted text-center mb-4">Por favor ingresa el número de factura de tu compra reciente para calificar el servicio.</p>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Número de Factura / Orden</label>
+                                <div class="input-group">
+                                    <span class="input-group-text"><i class="fa fa-receipt"></i></span>
+                                    <input type="text" id="invoice-input" class="form-control" placeholder="Ej: A-45892">
+                                </div>
+                                <div id="invoice-error" class="text-danger small mt-1" style="display:none;">Por favor ingresa un número.</div>
+                            </div>
+                        </div>
+
+                        <div id="invoice-loading" class="text-center my-4" style="display:none;">
+                            <div class="spinner-border text-primary" role="status"></div>
+                            <div class="scan-line mt-2 mx-auto" style="width: 50px;"></div>
+                            <p class="mt-2 text-primary fw-bold" id="loading-text">Verificando...</p>
+                        </div>
+
+                        <div id="invoice-success" class="text-center my-4 check-animation" style="display:none;">
+                            <i class="fa fa-check-circle text-success fa-4x"></i>
+                            <h5 class="mt-2 text-success fw-bold" id="success-text">¡Factura Encontrada!</h5>
+                        </div>
+
+                        <button class="btn btn-dark w-100 mt-2" id="btn-validate" onclick="validateInvoice()">
+                            Validar Factura
+                        </button>
+                    </div>
+
+                    <div id="survey-step-form" style="display:none;">
+                        <div class="alert alert-success py-1"><small>Factura validada correctamente.</small></div>
+                        <p class="small text-muted">Califícanos del 1 al 10:</p>
+                        
+                        <label class="form-label fw-bold mt-1">1. Sencillez de la App</label>
+                        <div class="d-flex align-items-center gap-2">
+                            <input type="range" class="form-range" min="1" max="10" value="5" oninput="document.getElementById('r1-val').innerText = this.value">
+                            <span class="badge bg-secondary fs-6" id="r1-val" style="min-width: 35px;">5</span>
+                        </div>
+
+                        <label class="form-label fw-bold mt-3">2. Atención al cliente</label>
+                        <div class="d-flex align-items-center gap-2">
+                            <input type="range" class="form-range" min="1" max="10" value="5" oninput="document.getElementById('r2-val').innerText = this.value">
+                            <span class="badge bg-secondary fs-6" id="r2-val" style="min-width: 35px;">5</span>
+                        </div>
+
+                        <label class="form-label fw-bold mt-3">3. Calidad de Alimentos</label>
+                        <div class="d-flex align-items-center gap-2">
+                            <input type="range" class="form-range" min="1" max="10" value="5" oninput="document.getElementById('r3-val').innerText = this.value">
+                            <span class="badge bg-secondary fs-6" id="r3-val" style="min-width: 35px;">5</span>
+                        </div>
+                        
+                        <label class="form-label fw-bold mt-3">Comentarios Adicionales</label>
+                        <textarea class="form-control" rows="2" placeholder="¿Algo más que debamos saber?"></textarea>
+
+                        <button type="button" class="btn btn-primary w-100 mt-4 shadow" onclick="submitSurvey()">Enviar Respuestas</button>
+                    </div>
+
+                    <div id="survey-step-result" style="display:none;">
+                        </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // --- 1. BASE DE DATOS MOCK ---
+        const DB = {
+            products: [
+                { id: 1, name: "Hamburguesa Deluxe", cat: "Almuerzos", price: 45, img: "https://via.placeholder.com/300x200?text=Burger" },
+                { id: 2, name: "Pie de Limón", cat: "Postres", price: 25, img: "https://via.placeholder.com/300x200?text=Pie" },
+                { id: 3, name: "Capuchino Vainilla", cat: "Bebidas", price: 20, img: "https://via.placeholder.com/300x200?text=Cafe" },
+                { id: 4, name: "Helado Sundae", cat: "Helados", price: 15, img: "https://via.placeholder.com/300x200?text=Sundae" },
+                { id: 5, name: "Desayuno Chapín", cat: "Desayunos", price: 35, img: "https://via.placeholder.com/300x200?text=Desayuno" },
+            ],
+            users: {
+                "cliente@vip.com": { name: "Juan Pérez", pass: "123456", points: 150, address: "Zona 10, Edificio Avante", cf: "123456-7" }
+            }
+        };
+
+        // --- 2. ESTADO DE LA APLICACIÓN ---
+        let state = {
+            user: null, // null = no logueado
+            cart: [],
+            isGuest: false,
+            trackingInterval: null,
+            lastEarned: 0,
+            activeGuestCoupon: null,
+            validGuestCoupons: []
+        };
+
+        // --- 3. MANEJADOR DE RUTAS (ROUTER) ---
+        function router(route) {
+            const app = document.getElementById('app');
+            const nav = document.getElementById('main-nav');
+            
+            if (!state.user && !state.isGuest && route !== 'login') {
+                route = 'login';
+            }
+
+            nav.style.display = (route === 'login') ? 'none' : 'block';
+
+            switch(route) {
+                case 'login': renderLogin(); break;
+                case 'home': renderHome(); break;
+                case 'cart': renderCart(); break;
+                case 'tracking': renderTracking(); break;
+                case 'profile': renderProfile(); break;
+                default: renderHome();
+            }
+            updateCartBadge();
+        }
+
+        // --- 4. CONTROLADORES DE VISTAS (RENDERERS) ---
+
+        function renderLogin() {
+            document.getElementById('app').innerHTML = `
+                <div class="d-flex align-items-center justify-content-center" style="height: 80vh;">
+                    <div class="card p-4 shadow fade-in" style="width: 100%; max-width: 400px;">
+                        <h2 class="text-center text-primary mb-4 fw-bold">FoodApp</h2>
+                        <form onsubmit="handleLogin(event)">
+                            <div class="mb-3">
+                                <label class="form-label">Correo Electrónico</label>
+                                <input type="email" id="email" class="form-control" placeholder="cliente@vip.com" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Contraseña</label>
+                                <input type="password" id="password" class="form-control" placeholder="******" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 mb-3 shadow-sm">Iniciar Sesión</button>
+                        </form>
+                        <div class="text-center text-muted mb-2">- O -</div>
+                        <button onclick="handleGuest()" class="btn btn-outline-dark w-100">
+                            <i class="fa fa-user-secret"></i> Continuar como Invitado
+                        </button>
+                        <small class="text-muted text-center d-block mt-3 bg-light p-2 rounded border">
+                            <strong>Demo VIP:</strong> cliente@vip.com / 123456
+                        </small>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderHome() {
+            let html = `
+                <div class="fade-in">
+                    <div class="row mb-4">
+                        <div class="col-md-8 offset-md-2">
+                            <div class="input-group">
+                                <input type="text" id="searchBox" class="form-control" placeholder="¿Qué se te antoja hoy?" onkeyup="filterProducts()">
+                                <button class="btn btn-primary"><i class="fa fa-search"></i></button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex overflow-auto pb-3 gap-2 mb-4 justify-content-md-center">
+                        ${['Todos', 'Almuerzos', 'Postres', 'Bebidas', 'Helados', 'Desayunos'].map(cat => 
+                            `<button class="btn btn-outline-secondary rounded-pill px-4" onclick="filterCategory('${cat}')">${cat}</button>`
+                        ).join('')}
+                    </div>
+
+                    <div class="row row-cols-1 row-cols-md-3 g-4" id="product-grid">
+                        ${renderProductCards(DB.products)}
+                    </div>
+                </div>
+            `;
+            document.getElementById('app').innerHTML = html;
+        }
+
+        function renderCart() {
+            if (state.cart.length === 0) {
+                document.getElementById('app').innerHTML = `<div class="text-center mt-5"><h3>Tu carrito está vacío 🛒</h3><button class="btn btn-primary mt-3" onclick="router('home')">Ir a comprar</button></div>`;
+                return;
+            }
+
+            const subtotal = state.cart.reduce((sum, item) => sum + item.price, 0);
+            const userPoints = state.user ? state.user.points : 0;
+            const pointsToEarn = Math.floor(subtotal / 20);
+            const minOrderMet = subtotal >= 20;
+            
+            const roleLimit = 20;
+            const maxPointsByTotal = Math.floor(subtotal / 0.50); 
+            const maxRedeemable = minOrderMet ? Math.min(userPoints, roleLimit, maxPointsByTotal) : 0;
+
+            let pointsSectionHTML = '';
+
+            if (state.isGuest) {
+                pointsSectionHTML = `
+                     <li class="list-group-item bg-light border-warning">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span><i class="fa fa-ticket-alt"></i> Cupón de Invitado:</span>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">Ingresa Correlativo (Max 10 pts):</label>
+                            <div class="input-group">
+                                <input type="text" id="guestCodeInput" class="form-control text-uppercase" placeholder="ABCD-1234">
+                                <button class="btn btn-outline-secondary" type="button" onclick="validateGuestCoupon()">Aplicar</button>
+                            </div>
+                            <div id="guest-coupon-msg" class="small mt-1 text-muted">Si tienes un código de encuesta, úsalo aquí.</div>
+                        </div>
+                    </li>
+                `;
+            } else {
+                pointsSectionHTML = `
+                    <li class="list-group-item bg-light border-primary">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span><i class="fa fa-wallet"></i> Puntos Disponibles:</span>
+                            <strong>${userPoints} pts</strong>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">Puntos a canjear (Max 20):</label>
+                            <div class="input-group">
+                                <input type="number" id="pointsInput" class="form-control" min="0" max="${maxRedeemable}" value="0" ${!minOrderMet ? 'disabled' : ''} oninput="updateCheckoutTotals(${subtotal}, ${maxRedeemable})">
+                                <span class="input-group-text">pts</span>
+                            </div>
+                            ${!minOrderMet 
+                                ? '<div class="text-danger small mt-1"><i class="fa fa-info-circle"></i> Compra mínima de Q20 para canjear.</div>' 
+                                : `<div class="text-muted small mt-1">Equivale a: <span id="money-equivalent" class="fw-bold text-success">Q0.00</span> de descuento.</div>`
+                            }
+                        </div>
+                    </li>
+                `;
+            }
+
+            let html = `
+                <div class="row g-5 fade-in">
+                    <div class="col-md-5 col-lg-4 order-md-last">
+                        <h4 class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="text-primary">Tu Pedido</span>
+                            <span class="badge bg-primary rounded-pill">${state.cart.length}</span>
+                        </h4>
+                        <ul class="list-group mb-3">
+                            ${state.cart.map((item, index) => `
+                                <li class="list-group-item d-flex justify-content-between lh-sm">
+                                    <div><h6 class="my-0">${item.name}</h6><small class="text-muted">x1</small></div>
+                                    <div><span class="text-muted">Q${item.price.toFixed(2)}</span> 
+                                    <button class="btn btn-sm text-danger ms-2" onclick="removeFromCart(${index})">&times;</button></div>
+                                </li>`).join('')}
+                            
+                            ${pointsSectionHTML}
+
+                            <li class="list-group-item d-flex justify-content-between bg-white">
+                                <span class="text-success">Descuento aplicado</span>
+                                <strong class="text-success" id="discount-display">-Q0.00</strong>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span>Total a Pagar (Q)</span>
+                                <strong id="total-display" class="fs-4">Q${subtotal.toFixed(2)}</strong>
+                            </li>
+                            <li class="list-group-item bg-warning bg-opacity-10 text-center">
+                                <small class="text-muted">Con esta compra acumularás:</small><br>
+                                <strong class="text-dark fs-5">+${pointsToEarn} Puntos</strong>
+                                <br><small class="text-muted fst-italic">(1 pt por cada Q20)</small>
+                            </li>
+                        </ul>
+                        <button class="w-100 btn btn-success btn-lg shadow" onclick="openTimeModal()">Pagar Orden</button>
+                    </div>
+
+                    <div class="col-md-7 col-lg-8">
+                        <h4 class="mb-3">Facturación</h4>
+                        <div class="card p-3 mb-3 shadow-sm">
+                            <div class="form-check">
+                                <input id="bill-saved" name="billing" type="radio" class="form-check-input" checked onclick="toggleBilling(false)">
+                                <label class="form-check-label" for="bill-saved">Usar datos guardados ${state.user && state.user.cf ? `(${state.user.cf})` : ''}</label>
+                            </div>
+                            <div class="form-check">
+                                <input id="bill-new" name="billing" type="radio" class="form-check-input" onclick="toggleBilling(true)">
+                                <label class="form-check-label" for="bill-new">Ingresar nuevos datos</label>
+                            </div>
+                            <div id="new-billing-form" class="mt-3" style="display:none;">
+                                <div class="row g-2">
+                                    <div class="col-6"><input type="text" class="form-control" placeholder="NIT / CF"></div>
+                                    <div class="col-6"><input type="text" class="form-control" placeholder="Nombre"></div>
+                                    <div class="col-12"><input type="text" class="form-control" placeholder="Dirección completa"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <h4 class="mb-3">Método de Pago</h4>
+                        <div class="card p-3 shadow-sm">
+                            <div class="form-check">
+                                <input id="credit" name="paymentMethod" type="radio" class="form-check-input" checked>
+                                <label class="form-check-label" for="credit">Tarjeta Crédito / Débito</label>
+                            </div>
+                            <div class="form-check mt-2">
+                                <input id="cash" name="paymentMethod" type="radio" class="form-check-input">
+                                <label class="form-check-label" for="cash">Pago contra entrega</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('app').innerHTML = html;
+            
+            if(state.isGuest && state.activeGuestCoupon) {
+                 const discount = 5.00; 
+                 document.getElementById('discount-display').innerText = `-Q${discount.toFixed(2)}`;
+                 document.getElementById('total-display').innerText = `Q${(subtotal - discount).toFixed(2)}`;
+                 document.getElementById('guestCodeInput').value = state.activeGuestCoupon;
+                 document.getElementById('guestCodeInput').disabled = true;
+                 document.getElementById('guest-coupon-msg').innerHTML = '<span class="text-success fw-bold">¡Cupón aplicado correctamente!</span>';
+            }
+        }
+
+        function renderTracking() {
+            document.getElementById('app').innerHTML = `
+                <div class="container text-center fade-in mt-5">
+                    <h2>Estado del Pedido #8821</h2>
+                    <p class="text-muted">Hora estimada para recoger producto: ${new Date(Date.now() + 35*60000).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</p>
+                    
+                    <div class="progress mb-4 mt-4" style="height: 10px;">
+                        <div id="dynamic-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-success" role="progressbar" style="width: 0%"></div>
+                    </div>
+
+                    <ul class="step-wizard-list">
+                        <li class="step-wizard-item active-step" id="step-1">
+                            <span class="progress-count"><i class="fas fa-utensils"></i></span>
+                            <span class="d-block mt-2 fw-bold">Cocina</span>
+                        </li>
+                        <li class="step-wizard-item" id="step-2">
+                            <span class="progress-count"><i class="fas fa-fire"></i></span>
+                            <span class="d-block mt-2 fw-bold">Prep.</span>
+                        </li>
+                        <li class="step-wizard-item" id="step-3">
+                            <span class="progress-count"><i class="fas fa-box-open"></i></span>
+                            <span class="d-block mt-2 fw-bold">Casi listo</span>
+                        </li>
+                        <li class="step-wizard-item" id="step-4">
+                            <span class="progress-count"><i class="fas fa-flag-checkered"></i></span>
+                            <span class="d-block mt-2 fw-bold">Listo</span>
+                        </li>
+                    </ul>
+
+                    <div id="tracking-status" class="alert alert-info mt-5">
+                        <i class="fa fa-spinner fa-spin"></i> Tu orden se está cocinando...
+                    </div>
+                </div>
+            `;
+            simulateTracking();
+        }
+
+        // VISTA: PERFIL (MODIFICADA: Se agrega el onclick startScanSimulation)
+        function renderProfile() {
+            if(state.isGuest) {
+                 document.getElementById('app').innerHTML = `<div class="alert alert-warning text-center">Debes registrarte para ver tu Wallet. <br> <a class="btn btn-sm btn-dark mt-2" onclick="logout()">Ir a Login</a></div>`;
+                 return;
+            }
+
+            const valueQ = (state.user.points * 0.50).toFixed(2); 
+
+            document.getElementById('app').innerHTML = `
+                <div class="fade-in">
+                    <div class="card bg-dark text-white mb-4 shadow">
+                        <div class="card-body text-center py-5">
+                            <small class="text-uppercase letter-spacing-2">Saldo Actual</small>
+                            <h1 class="display-3 fw-bold my-2">${state.user.points} <span class="fs-6">pts</span></h1>
+                            <p class="badge bg-success fs-6">Equivalente: Q${valueQ}</p>
+                            <div class="mt-3">
+                                <button class="btn btn-outline-light btn-sm">Historial</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="card h-100 border-primary dashed-border cursor-pointer" onclick="startScanSimulation()">
+                                <div class="card-body text-center text-primary">
+                                    <i class="fa fa-qrcode fa-3x mb-3"></i>
+                                    <h5>Escanear Factura Física</h5>
+                                    <p class="small text-muted">Haz clic aquí para simular el escaneo de una factura y ganar puntos.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card h-100">
+                                <div class="card-header bg-white fw-bold">Mis Cupones Activos</div>
+                                <ul class="list-group list-group-flush">
+                                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                                        <span>☕ Café de Cortesía</span>
+                                        <span class="badge bg-success">Canjear</span>
+                                    </li>
+                                    <li class="list-group-item d-flex justify-content-between align-items-center">
+                                        <span>🍰 2x1 en Postres</span>
+                                        <span class="badge bg-warning text-dark">Expira hoy</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- 5. LOGICA DE NEGOCIO ---
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const pass = document.getElementById('password').value;
+
+            if (DB.users[email] && DB.users[email].pass === pass) {
+                state.user = DB.users[email];
+                state.isGuest = false;
+                document.getElementById('nav-username').innerText = state.user.name;
+                router('home');
+            } else {
+                alert('Credenciales incorrectas');
+            }
+        }
+
+        function handleGuest() {
+            state.user = { points: 0, name: "Invitado", cf: "" }; 
+            state.isGuest = true;
+            document.getElementById('nav-username').innerText = "Invitado";
+            router('home');
+        }
+
+        function logout() {
+            state.user = null;
+            state.cart = [];
+            state.activeGuestCoupon = null;
+            state.isGuest = false;
+            router('login');
+        }
+
+        function renderProductCards(products) {
+            return products.map(p => `
+                <div class="col">
+                    <div class="card h-100 product-card">
+                        <img src="${p.img}" class="card-img-top" alt="${p.name}" style="height:150px; object-fit:cover;">
+                        <div class="card-body">
+                            <h6 class="card-title fw-bold">${p.name}</h6>
+                            <p class="card-text text-muted small">${p.cat}</p>
+                            <div class="d-flex justify-content-between align-items-center mt-3">
+                                <span class="fw-bold text-primary">Q${p.price.toFixed(2)}</span>
+                                <button class="btn btn-sm btn-outline-primary" onclick="addToCart(${p.id})">
+                                    <i class="fa fa-plus"></i> Agregar
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addToCart(id) {
+            const prod = DB.products.find(p => p.id === id);
+            state.cart.push(prod);
+            updateCartBadge();
+            const btn = event.target;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fa fa-check"></i>';
+            btn.classList.replace('btn-outline-primary', 'btn-success');
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.classList.replace('btn-success', 'btn-outline-primary');
+            }, 1000);
+        }
+
+        function removeFromCart(index) {
+            state.cart.splice(index, 1);
+            if(state.cart.length === 0) state.activeGuestCoupon = null;
+            renderCart();
+            updateCartBadge();
+        }
+
+        function updateCartBadge() {
+            document.getElementById('cart-badge').innerText = state.cart.length;
+        }
+
+        function filterCategory(cat) {
+            if (cat === 'Todos') {
+                document.getElementById('product-grid').innerHTML = renderProductCards(DB.products);
+            } else {
+                const filtered = DB.products.filter(p => p.cat === cat);
+                document.getElementById('product-grid').innerHTML = renderProductCards(filtered);
+            }
+        }
+
+        function filterProducts() {
+            const term = document.getElementById('searchBox').value.toLowerCase();
+            const filtered = DB.products.filter(p => p.name.toLowerCase().includes(term));
+            document.getElementById('product-grid').innerHTML = renderProductCards(filtered);
+        }
+
+        function toggleBilling(isNew) {
+            document.getElementById('new-billing-form').style.display = isNew ? 'flex' : 'none';
+        }
+
+        function updateCheckoutTotals(subtotal, maxLimit) {
+            if(state.isGuest) return; 
+
+            const input = document.getElementById('pointsInput');
+            let pts = parseInt(input.value) || 0;
+            if (pts < 0) pts = 0;
+            if (pts > maxLimit) pts = maxLimit;
+            if (input.value != pts) input.value = pts;
+            
+            const pointValue = 0.50; 
+            const discount = pts * pointValue;
+            
+            const moneyEquiv = document.getElementById('money-equivalent');
+            if(moneyEquiv) moneyEquiv.innerText = `Q${discount.toFixed(2)}`;
+            
+            document.getElementById('discount-display').innerText = `-Q${discount.toFixed(2)}`;
+            document.getElementById('total-display').innerText = `Q${(subtotal - discount).toFixed(2)}`;
+        }
+
+        function validateGuestCoupon() {
+            const codeInput = document.getElementById('guestCodeInput');
+            const msg = document.getElementById('guest-coupon-msg');
+            const code = codeInput.value.trim().toUpperCase();
+
+            if(!code) return;
+
+            if(state.validGuestCoupons.includes(code)) {
+                state.activeGuestCoupon = code;
+                
+                msg.className = "small mt-1 text-success fw-bold";
+                msg.innerHTML = '<i class="fa fa-check"></i> Cupón válido. Descuento aplicado.';
+                
+                const subtotal = state.cart.reduce((sum, item) => sum + item.price, 0);
+                const discount = 5.00; 
+                
+                document.getElementById('discount-display').innerText = `-Q${discount.toFixed(2)}`;
+                document.getElementById('total-display').innerText = `Q${(Math.max(0, subtotal - discount)).toFixed(2)}`;
+                
+                codeInput.disabled = true;
+            } else {
+                msg.className = "small mt-1 text-danger";
+                msg.innerText = "Código inválido o expirado.";
+                state.activeGuestCoupon = null;
+                document.getElementById('discount-display').innerText = `-Q0.00`;
+            }
+        }
+
+        function openTimeModal() {
+            const modal = new bootstrap.Modal(document.getElementById('timeModal'));
+            modal.show();
+        }
+
+        function finalizeCheckout() {
+            const subtotal = state.cart.reduce((sum, item) => sum + item.price, 0);
+            const earnedPoints = Math.floor(subtotal / 20);
+
+            if (state.user && !state.isGuest) {
+                const input = document.getElementById('pointsInput');
+                const redeemedPoints = input ? parseInt(input.value) || 0 : 0;
+                state.user.points = state.user.points - redeemedPoints + earnedPoints;
+            } else {
+                if(state.activeGuestCoupon) {
+                    state.activeGuestCoupon = null;
+                }
+            }
+
+            bootstrap.Modal.getInstance(document.getElementById('timeModal')).hide();
+            state.cart = []; 
+            updateCartBadge();
+            state.lastEarned = earnedPoints; 
+            router('tracking');
+        }
+
+        function simulateTracking() {
+            const statusMsg = document.getElementById('tracking-status');
+            const progressBar = document.getElementById('dynamic-progress-bar');
+            let currentStep = 0;
+
+            if (state.trackingInterval) clearInterval(state.trackingInterval);
+
+            if(progressBar) progressBar.style.width = "0%";
+
+            state.trackingInterval = setInterval(() => {
+                currentStep++;
+                
+                if (currentStep <= 4) {
+                    if (currentStep > 1) {
+                        const prevStep = document.getElementById(`step-${currentStep-1}`);
+                        if(prevStep) {
+                            prevStep.classList.remove('active-step');
+                            prevStep.classList.add('completed-step');
+                        }
+                    }
+
+                    const stepEl = document.getElementById(`step-${currentStep}`);
+                    if(stepEl) stepEl.classList.add('active-step');
+                    
+                    const percentage = (currentStep / 4) * 100;
+                    if(progressBar) progressBar.style.width = `${percentage}%`;
+
+                    if(currentStep === 2) statusMsg.innerHTML = '<i class="fa fa-fire"></i> Preparando tus alimentos...';
+                    if(currentStep === 3) statusMsg.innerHTML = '<i class="fa fa-box-open"></i> Empacando orden...';
+                    if(currentStep === 4) {
+                        statusMsg.className = 'alert alert-success mt-5';
+                        statusMsg.innerHTML = '<strong>¡Listo!</strong> Puedes pasar a recoger tu pedido.';
+                        clearInterval(state.trackingInterval);
+                    }
+                }
+            }, 2500); 
+        }
+
+        // --- LÓGICA DE ENCUESTA Y ESCANEO ---
+
+        // 1. Abrir Modal (Ahora admite un modo "simulation")
+        function openSurveyModal(isSimulation = false) {
+            // Resetear estados visuales
+            document.getElementById('survey-step-invoice').style.display = 'block';
+            document.getElementById('survey-step-form').style.display = 'none';
+            document.getElementById('survey-step-result').style.display = 'none';
+            
+            const manualSection = document.getElementById('manual-input-section');
+            const btnValidate = document.getElementById('btn-validate');
+            const loading = document.getElementById('invoice-loading');
+            const success = document.getElementById('invoice-success');
+            
+            // Limpiar valores previos
+            document.getElementById('invoice-input').value = '';
+            document.getElementById('invoice-error').style.display = 'none';
+            success.style.display = 'none';
+
+            if (isSimulation) {
+                // MODO ESCANEO AUTOMÁTICO
+                manualSection.style.display = 'none';
+                btnValidate.style.display = 'none';
+                loading.style.display = 'block';
+                document.getElementById('loading-text').innerText = "Escaneando código QR...";
+
+                // Simular retraso de escaneo
+                setTimeout(() => {
+                    loading.style.display = 'none';
+                    success.style.display = 'block';
+                    document.getElementById('success-text').innerText = "¡Factura #9988 Detectada!";
+                    
+                    // Pasar al formulario automáticamente
+                    setTimeout(() => {
+                        document.getElementById('survey-step-invoice').style.display = 'none';
+                        document.getElementById('survey-step-form').className = 'fade-in';
+                        document.getElementById('survey-step-form').style.display = 'block';
+                    }, 1500);
+
+                }, 2000);
+
+            } else {
+                // MODO MANUAL (Desde el navbar)
+                manualSection.style.display = 'block';
+                btnValidate.style.display = 'block';
+                loading.style.display = 'none';
+                document.getElementById('loading-text').innerText = "Verificando en base de datos...";
+            }
+
+            const modal = new bootstrap.Modal(document.getElementById('surveyModal'));
+            modal.show();
+        }
+
+        // 2. Nueva función disparada desde el perfil
+        function startScanSimulation() {
+            openSurveyModal(true);
+        }
+
+        // 3. Validar Factura (Modo Manual)
+        function validateInvoice() {
+            const input = document.getElementById('invoice-input').value;
+            const errorMsg = document.getElementById('invoice-error');
+            const btn = document.getElementById('btn-validate');
+            const loading = document.getElementById('invoice-loading');
+            const success = document.getElementById('invoice-success');
+
+            if(!input.trim()) {
+                errorMsg.style.display = 'block';
+                return;
+            }
+            errorMsg.style.display = 'none';
+
+            btn.style.display = 'none';
+            loading.style.display = 'block';
+
+            setTimeout(() => {
+                loading.style.display = 'none';
+                success.style.display = 'block';
+                document.getElementById('success-text').innerText = "¡Factura Encontrada!";
+
+                setTimeout(() => {
+                    document.getElementById('survey-step-invoice').style.display = 'none';
+                    document.getElementById('survey-step-form').className = 'fade-in';
+                    document.getElementById('survey-step-form').style.display = 'block';
+                }, 1000);
+            }, 1500);
+        }
+
+        // 4. Enviar Encuesta y Mostrar Puntos Sumados (Modificado)
+        function submitSurvey() {
+            
+            // --- LÓGICA USUARIO REGISTRADO ---
+            if (!state.isGuest) {
+                // 1. Sumar Puntos
+                const pointsEarned = 10; 
+                state.user.points += pointsEarned;
+
+                // 2. Cambiar UI dentro del mismo modal para mostrar resultado
+                const resultDiv = document.getElementById('survey-step-result');
+                document.getElementById('survey-step-form').style.display = 'none';
+                resultDiv.style.display = 'block';
+                resultDiv.className = 'fade-in';
+
+                resultDiv.innerHTML = `
+                    <div class="text-center py-4">
+                        <div class="check-animation mb-3">
+                             <i class="fa fa-star fa-4x text-warning"></i>
+                        </div>
+                        <h4 class="fw-bold text-dark">¡Encuesta Completada!</h4>
+                        <p class="text-muted">Tus comentarios nos ayudan a mejorar.</p>
+
+                        <div class="card bg-success text-white p-3 shadow my-4 mx-auto" style="max-width: 300px;">
+                            <h6 class="text-uppercase mb-2" style="letter-spacing:1px; font-size: 0.8rem;">Has ganado</h6>
+                            <h1 class="display-4 fw-bold mb-0">+${pointsEarned}</h1>
+                            <span class="fs-5">Puntos</span>
+                        </div>
+
+                        <div class="alert alert-light border">
+                            <small class="text-muted text-uppercase">Nuevo Saldo Total</small><br>
+                            <strong class="fs-3 text-primary">${state.user.points} pts</strong>
+                        </div>
+
+                        <button class="btn btn-dark w-100 mt-3" data-bs-dismiss="modal" onclick="router('profile')">
+                            Entendido
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            // --- LÓGICA PARA INVITADO (Mantiene funcionalidad anterior) ---
+            const randomCode = 'GUEST-' + Math.floor(1000 + Math.random() * 9000);
+            const date = new Date();
+            date.setDate(date.getDate() + 15);
+            const dateStr = date.toLocaleDateString();
+            state.validGuestCoupons.push(randomCode);
+
+            const resultDiv = document.getElementById('survey-step-result');
+            document.getElementById('survey-step-form').style.display = 'none';
+            resultDiv.className = 'fade-in';
+            resultDiv.style.display = 'block';
+
+            resultDiv.innerHTML = `
+                <div class="text-center fade-in">
+                    <h5 class="fw-bold text-success mb-3">¡Gracias por tu opinión!</h5>
+                    <p class="small text-muted">Has ganado un cupón de descuento.</p>
+                    
+                    <div class="ticket-qr mb-3">
+                        <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${randomCode}" alt="QR Code" class="img-fluid mb-2" style="max-height: 150px;">
+                        <div class="mt-2">
+                            <span class="text-muted small text-uppercase">Correlativo:</span><br>
+                            <strong class="fs-4 letter-spacing-2 text-dark">${randomCode}</strong>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 text-center">
+                        <div class="col-6">
+                            <div class="border rounded p-2 bg-light">
+                                <small class="d-block text-muted">Puntos Ganados</small>
+                                <strong class="text-primary fs-5">+10 Pts</strong>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="border rounded p-2 bg-light">
+                                <small class="d-block text-muted">Válido Hasta</small>
+                                <strong class="text-danger fs-6">${dateStr}</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-warning mt-3 small">
+                        <i class="fa fa-info-circle"></i> Guarda este código. Podrás usarlo en tu próxima compra como invitado.
+                    </div>
+
+                    <button class="btn btn-outline-dark w-100" data-bs-dismiss="modal">Cerrar y Continuar</button>
+                </div>
+            `;
+        }
+
+        router('login');
+
+    </script>
+</body>
+</html>
+ -->
+
+ <!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>App Cafetería 0 Colas</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="../css/estilos-cafeteria.css">
+    
+    <style>
+       
+        /* Animaciones */
+        .fade-in { animation: fadeIn 0.5s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* --- Wizard de Tracking --- */
+        .step-wizard-list { list-style-type: none; display: flex; padding: 20px 0; position: relative; z-index: 10; justify-content: space-between; }
+        .step-wizard-item { flex: 1; text-align: center; position: relative; min-width: 80px; }
+        .step-wizard-item + .step-wizard-item:after { content: ""; position: absolute; left: 0; top: 25px; background: #dee2e6; width: 100%; height: 3px; transform: translateX(-50%); z-index: -10; }
+        .progress-count { 
+            height: 50px; width: 50px; display: inline-flex; align-items: center; justify-content: center;
+            background: #dee2e6; border-radius: 50%; color: #fff; font-size: 1.2rem; position: relative; z-index: 2; 
+        }
+        .active-step .progress-count { background: var(--dorado-vapor); color: var(--cafe-espresso); box-shadow: 0 0 0 5px rgba(238, 182, 9, 0.2); }
+        .completed-step .progress-count { background: var(--cafe-espresso); }
+        .active-step ~ .step-wizard-item .progress-count { background: #e9ecef; color: #6c757d; }
+        
+        /* Utilidades */
+        .cursor-pointer { cursor: pointer; }
+        .check-animation { animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes popIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .ticket-qr { background-color: #fff; border: 2px dashed #ccc; padding: 20px; border-radius: 10px; text-align: center; }
+        .scan-line { width: 100%; height: 2px; background: var(--dorado-vapor); box-shadow: 0 0 4px var(--dorado-vapor); animation: scan 1.5s infinite linear; position: relative; }
+        @keyframes scan { 0% { top: -10px; opacity: 0; } 50% { opacity: 1; } 100% { top: 50px; opacity: 0; } }
+
+        /* Sobreescritura de colores Bootstrap a la marca */
+        .bg-dark { background-color: var(--cafe-espresso) !important; }
+        .text-primary { color: var(--cafe-espresso) !important; }
+        .btn-primary { background-color: var(--cafe-espresso); border-color: var(--cafe-espresso); }
+        .btn-primary:hover { background-color: #1a120f; border-color: #1a120f; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar navbar-expand-lg navbar-cafeteria shadow-sm" id="main-nav" style="display:none;">
+        <div class="container">
+            <a class="navbar-brand p-0" onclick="router('home')">
+                <img src="../img/logo.png" alt="Cafetería 0 Colas" class="logo-navbar">
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto align-items-center">
+                    <li class="nav-item">
+                        <a class="nav-link" onclick="router('home')">Menú</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link cursor-pointer text-warning" onclick="openSurveyModal(false)">
+                            <i class="fa fa-star"></i> Realizar encuesta
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link position-relative cursor-pointer" onclick="router('cart')">
+                            <i class="fa fa-shopping-cart"></i>
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="cart-badge" style="background-color: var(--dorado-vapor) !important; color: var(--cafe-espresso);">0</span>
+                        </a>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="fa fa-user-circle"></i> <span id="nav-username">Usuario</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                            <li><a class="dropdown-item" onclick="router('profile')">Mi Wallet & QR</a></li>
+                            <li><a class="dropdown-item" onclick="router('tracking')">Seguimiento</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item text-danger" onclick="logout()">Cerrar Sesión</a></li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div id="app" class="container mt-4"></div>
+
+    <div class="modal fade" id="timeModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-warning text-dark border-0">
+                    <h5 class="modal-title fw-bold"><i class="fa fa-clock"></i> Tiempo Estimado</h5>
+                </div>
+                <div class="modal-body text-center py-4">
+                    <p class="mb-0 text-muted">Tu pedido estará listo en:</p>
+                    <h1 class="display-3 fw-bold text-primary">15 <span class="fs-4">min</span></h1>
+                    <small class="text-muted">Basado en la carga actual de la cocina</small>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-primary fw-bold rounded-pill px-4" onclick="finalizeCheckout()">Aceptar Tiempo y Pagar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="surveyModal" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog">
+            <div class="modal-content border-0">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title"><i class="fa fa-clipboard-check"></i> Encuesta de Satisfacción</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="survey-step-invoice">
+                        <div id="manual-input-section">
+                            <p class="text-muted text-center mb-4">Ingresa el número de tu factura para calificar el servicio.</p>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Número de Factura / Orden</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-white"><i class="fa fa-receipt text-primary"></i></span>
+                                    <input type="text" id="invoice-input" class="form-control" placeholder="Ej: 1024">
+                                </div>
+                                <div id="invoice-error" class="text-danger small mt-1" style="display:none;">Por favor ingresa un número.</div>
+                            </div>
+                        </div>
+                        <div id="invoice-loading" class="text-center my-4" style="display:none;">
+                            <div class="spinner-border text-primary" role="status"></div>
+                            <div class="scan-line mt-2 mx-auto" style="width: 50px;"></div>
+                            <p class="mt-2 text-primary fw-bold" id="loading-text">Verificando...</p>
+                        </div>
+                        <div id="invoice-success" class="text-center my-4 check-animation" style="display:none;">
+                            <i class="fa fa-check-circle text-success fa-4x"></i>
+                            <h5 class="mt-2 text-success fw-bold" id="success-text">¡Factura Encontrada!</h5>
+                        </div>
+                        <button class="btn btn-primary w-100 mt-2 rounded-pill" id="btn-validate" onclick="validateInvoice()">Validar Factura</button>
+                    </div>
+
+                    <div id="survey-step-form" style="display:none;">
+                        <div class="alert alert-success py-1"><small><i class="fa fa-check"></i> Factura validada.</small></div>
+                        <label class="form-label fw-bold mt-1">1. Calidad del Café / Comida</label>
+                        <div class="d-flex align-items-center gap-2">
+                            <input type="range" class="form-range" min="1" max="10" value="5" oninput="document.getElementById('r1-val').innerText = this.value">
+                            <span class="badge bg-secondary" id="r1-val">5</span>
+                        </div>
+                        <label class="form-label fw-bold mt-3">2. Rapidez del Servicio</label>
+                        <div class="d-flex align-items-center gap-2">
+                            <input type="range" class="form-range" min="1" max="10" value="5" oninput="document.getElementById('r2-val').innerText = this.value">
+                            <span class="badge bg-secondary" id="r2-val">5</span>
+                        </div>
+                        <label class="form-label fw-bold mt-3">3. Limpieza y Ambiente</label>
+                        <div class="d-flex align-items-center gap-2">
+                            <input type="range" class="form-range" min="1" max="10" value="5" oninput="document.getElementById('r3-val').innerText = this.value">
+                            <span class="badge bg-secondary" id="r3-val">5</span>
+                        </div>
+                        <label class="form-label fw-bold mt-3">Comentarios Adicionales</label>
+                        <textarea class="form-control" rows="2"></textarea>
+                        <button type="button" class="btn btn-primary w-100 mt-4 shadow rounded-pill" onclick="submitSurvey()">Enviar Respuestas</button>
+                    </div>
+                    <div id="survey-step-result" style="display:none;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script src="../js/productos.js"></script>
+    <script src="../js/clientes.js"></script>
+
+    <script>
+        // --- 1. CARGA DE DATOS EXTERNOS ---
+        // Generamos usuarios basados en clientes.js
+        const appUsers = {};
+        if (typeof baseDatosClientes !== 'undefined') {
+            baseDatosClientes.forEach(c => {
+                const email = c.nombre.replace(/\s+/g, '') + "@cafe.com";
+                appUsers[email] = { 
+                    name: c.nombre, 
+                    pass: "123", 
+                    points: Math.floor(Math.random() * 200),
+                    cf: c.nit 
+                };
+            });
+        }
+
+        // --- 2. ESTADO ---
+        let state = { user: null, cart: [], isGuest: false, trackingInterval: null, activeGuestCoupon: null, validGuestCoupons: [] };
+
+        // --- 3. ROUTER ---
+        function router(route) {
+            const nav = document.getElementById('main-nav');
+            if (!state.user && !state.isGuest && route !== 'login') route = 'login';
+            nav.style.display = (route === 'login') ? 'none' : 'block';
+
+            switch(route) {
+                case 'login': renderLogin(); break;
+                case 'home': renderHome(); break;
+                case 'cart': renderCart(); break;
+                case 'tracking': renderTracking(); break;
+                case 'profile': renderProfile(); break;
+                default: renderHome();
+            }
+            updateCartBadge();
+        }
+
+        // --- 4. RENDERIZADORES ---
+
+        function renderLogin() {
+            // Tomamos el primer usuario generado o uno por defecto para la demo
+            const demoEmail = Object.keys(appUsers)[0] || "cliente@cafe.com";
+            
+            document.getElementById('app').innerHTML = `
+                <div class="d-flex align-items-center justify-content-center" style="height: 80vh;">
+                    <div class="card p-4 shadow-lg fade-in border-0 rounded-4" style="width: 100%; max-width: 400px; background-color: white;">
+                        <div class="text-center mb-4">
+                            <img src="../img/logo.png" style="height: 100px; width: auto;" class="mb-2">
+                            <h3 class="fw-bold text-primary">Cafetería 0 Colas</h3>
+                            <p class="text-muted small">Pide, paga y recoge. Sin esperas.</p>
+                        </div>
+                        <form onsubmit="handleLogin(event)">
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Correo Electrónico</label>
+                                <input type="email" id="email" class="form-control" placeholder="${demoEmail}" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold">Contraseña</label>
+                                <input type="password" id="password" class="form-control" placeholder="123" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100 mb-3 shadow-sm rounded-pill fw-bold">Iniciar Sesión</button>
+                        </form>
+                        <div class="text-center text-muted mb-2">- O -</div>
+                        <button onclick="handleGuest()" class="btn btn-outline-secondary w-100 rounded-pill">
+                            <i class="fa fa-user-secret"></i> Continuar como Invitado
+                        </button>
+                        <small class="text-muted text-center d-block mt-3 bg-light p-2 rounded border">
+                            <strong>Demo:</strong> ${demoEmail} / 123
+                        </small>
+                    </div>
+                </div>`;
+        }
+
+        function renderHome() {
+            const categorias = ['Todos', 'bebidas', 'desayunos', 'almuerzos', 'postres', 'snacks'];
+            
+            let tabsHtml = `<ul class="nav nav-pills justify-content-center mb-4 gap-2 overflow-auto" style="flex-wrap:nowrap; padding-bottom:10px;">`;
+            categorias.forEach(cat => {
+                const label = cat.charAt(0).toUpperCase() + cat.slice(1);
+                tabsHtml += `
+                    <li class="nav-item">
+                        <button class="nav-link ${cat === 'Todos' ? 'active' : ''} rounded-pill px-4 border shadow-sm" 
+                        onclick="filterCategory('${cat}', this)">${label}</button>
+                    </li>`;
+            });
+            tabsHtml += `</ul>`;
+
+            document.getElementById('app').innerHTML = `
+                <div class="fade-in">
+                    <div class="row mb-4">
+                        <div class="col-md-8 offset-md-2">
+                            <div class="input-group shadow-sm rounded-pill overflow-hidden">
+                                <span class="input-group-text bg-white border-0 ps-3"><i class="fa fa-search text-muted"></i></span>
+                                <input type="text" id="searchBox" class="form-control border-start-0 border-0" placeholder="¿Qué se te antoja hoy?" onkeyup="filterProducts()">
+                            </div>
+                        </div>
+                    </div>
+                    ${tabsHtml}
+                    <div class="row g-3" id="product-grid">
+                        ${renderProductCards(inventarioProductos)}
+                    </div>
+                </div>`;
+        }
+
+        // Renderizado de Tarjetas estilo Index (Icono + Texto)
+        function renderProductCards(products) {
+            if(!products || products.length === 0) return '<div class="text-center w-100 text-muted">No hay productos.</div>';
+            
+            return products.map(p => `
+                <div class="col-md-6 col-lg-4">
+                    <div class="card border-0 shadow-sm h-100 product-card">
+                        <div class="card-body d-flex align-items-center p-3">
+                            <div class="icon-box bg-light text-primary rounded-circle me-3 flex-shrink-0">
+                                <i class="bi ${p.icono} fs-4"></i>
+                            </div>
+                            <div class="w-100 overflow-hidden">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <h6 class="fw-bold mb-0 text-dark text-truncate">${p.nombre}</h6>
+                                    <span class="fw-bold text-accent">Q.${p.precio.toFixed(2)}</span>
+                                </div>
+                                <small class="text-muted text-truncate d-block">${p.desc || p.categoria}</small>
+                            </div>
+                            <button class="btn btn-sm ms-2 btn-add rounded-circle border btn-outline-primary" onclick="addToCart(${p.id}, this)">
+                                <i class="bi bi-plus-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderCart() {
+            if (state.cart.length === 0) {
+                document.getElementById('app').innerHTML = `<div class="text-center mt-5"><h3>Tu carrito está vacío 🛒</h3><button class="btn btn-primary mt-3 rounded-pill px-4" onclick="router('home')">Ir a comprar</button></div>`;
+                return;
+            }
+
+            const subtotal = state.cart.reduce((sum, item) => sum + item.precio, 0);
+            const userPoints = state.user ? state.user.points : 0;
+            const pointsToEarn = Math.floor(subtotal / 20);
+            
+            const minOrderMet = subtotal >= 20;
+            const roleLimit = 20;
+            const maxPointsByTotal = Math.floor(subtotal / 0.50); 
+            const maxRedeemable = minOrderMet ? Math.min(userPoints, roleLimit, maxPointsByTotal) : 0;
+
+            let pointsSectionHTML = '';
+
+            if (state.isGuest) {
+                pointsSectionHTML = `
+                     <li class="list-group-item bg-light border-warning">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span><i class="fa fa-ticket-alt text-warning"></i> Cupón de Invitado:</span>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">Ingresa Código:</label>
+                            <div class="input-group">
+                                <input type="text" id="guestCodeInput" class="form-control text-uppercase" placeholder="ABCD-1234">
+                                <button class="btn btn-outline-secondary" type="button" onclick="validateGuestCoupon()">Aplicar</button>
+                            </div>
+                            <div id="guest-coupon-msg" class="small mt-1 text-muted"></div>
+                        </div>
+                    </li>
+                `;
+            } else {
+                pointsSectionHTML = `
+                    <li class="list-group-item bg-light border-primary" style="border-left: 4px solid var(--dorado-vapor);">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span><i class="fa fa-wallet text-primary"></i> Puntos Disponibles:</span>
+                            <strong class="text-primary">${userPoints} pts</strong>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-bold">Puntos a canjear (Max 20):</label>
+                            <div class="input-group">
+                                <input type="number" id="pointsInput" class="form-control" min="0" max="${maxRedeemable}" value="0" ${!minOrderMet ? 'disabled' : ''} oninput="updateCheckoutTotals(${subtotal}, ${maxRedeemable})">
+                                <span class="input-group-text bg-primary text-white">pts</span>
+                            </div>
+                            ${!minOrderMet 
+                                ? '<div class="text-danger small mt-1"><i class="fa fa-info-circle"></i> Compra mínima de Q20 para canjear.</div>' 
+                                : `<div class="text-muted small mt-1">Equivale a: <span id="money-equivalent" class="fw-bold text-success">Q0.00</span> de descuento.</div>`
+                            }
+                        </div>
+                    </li>
+                `;
+            }
+
+            let html = `
+                <div class="row g-5 fade-in">
+                    <div class="col-md-5 col-lg-4 order-md-last">
+                        <h4 class="d-flex justify-content-between align-items-center mb-3">
+                            <span class="text-primary fw-bold">Tu Pedido</span>
+                            <span class="badge bg-danger rounded-pill">${state.cart.length}</span>
+                        </h4>
+                        <ul class="list-group mb-3 shadow-sm">
+                            ${state.cart.map((item, index) => `
+                                <li class="list-group-item d-flex justify-content-between lh-sm">
+                                    <div><h6 class="my-0 fw-bold">${item.nombre}</h6><small class="text-muted">x1</small></div>
+                                    <div><span class="text-muted">Q${item.precio.toFixed(2)}</span> 
+                                    <button class="btn btn-sm text-danger ms-2" onclick="removeFromCart(${index})">&times;</button></div>
+                                </li>`).join('')}
+                            
+                            ${pointsSectionHTML}
+
+                            <li class="list-group-item d-flex justify-content-between bg-white">
+                                <span class="text-success">Descuento aplicado</span>
+                                <strong class="text-success" id="discount-display">-Q0.00</strong>
+                            </li>
+                            <li class="list-group-item d-flex justify-content-between">
+                                <span>Total a Pagar (Q)</span>
+                                <strong id="total-display" class="fs-4 text-primary">Q${subtotal.toFixed(2)}</strong>
+                            </li>
+                            <li class="list-group-item bg-warning bg-opacity-10 text-center">
+                                <small class="text-muted">Con esta compra acumularás:</small><br>
+                                <strong class="text-dark fs-5">+${pointsToEarn} Puntos</strong>
+                            </li>
+                        </ul>
+                        <button class="w-100 btn btn-primary btn-lg shadow rounded-pill" onclick="openTimeModal()">Pagar Orden</button>
+                    </div>
+
+                    <div class="col-md-7 col-lg-8">
+                        <h4 class="mb-3 text-primary">Facturación</h4>
+                        <div class="card p-3 mb-3 shadow-sm border-0">
+                            <div class="form-check">
+                                <input id="bill-saved" name="billing" type="radio" class="form-check-input" checked onclick="toggleBilling(false)">
+                                <label class="form-check-label" for="bill-saved">Usar datos guardados ${state.user && state.user.cf ? `(${state.user.cf})` : ''}</label>
+                            </div>
+                            <div class="form-check">
+                                <input id="bill-new" name="billing" type="radio" class="form-check-input" onclick="toggleBilling(true)">
+                                <label class="form-check-label" for="bill-new">Ingresar nuevos datos</label>
+                            </div>
+                            <div id="new-billing-form" class="mt-3" style="display:none;">
+                                <div class="row g-2">
+                                    <div class="col-6"><input type="text" class="form-control" placeholder="NIT / CF"></div>
+                                    <div class="col-6"><input type="text" class="form-control" placeholder="Nombre"></div>
+                                    <div class="col-12"><input type="text" class="form-control" placeholder="Dirección completa"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <h4 class="mb-3 text-primary">Método de Pago</h4>
+                        <div class="card p-3 shadow-sm border-0">
+                            <div class="form-check">
+                                <input id="credit" name="paymentMethod" type="radio" class="form-check-input" checked>
+                                <label class="form-check-label" for="credit">Tarjeta Crédito / Débito</label>
+                            </div>
+                            <div class="form-check mt-2">
+                                <input id="cash" name="paymentMethod" type="radio" class="form-check-input">
+                                <label class="form-check-label" for="cash">Pago contra entrega</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('app').innerHTML = html;
+            
+            if(state.isGuest && state.activeGuestCoupon) {
+                 const discount = 5.00; 
+                 document.getElementById('discount-display').innerText = `-Q${discount.toFixed(2)}`;
+                 document.getElementById('total-display').innerText = `Q${(subtotal - discount).toFixed(2)}`;
+                 document.getElementById('guestCodeInput').value = state.activeGuestCoupon;
+                 document.getElementById('guestCodeInput').disabled = true;
+                 document.getElementById('guest-coupon-msg').innerHTML = '<span class="text-success fw-bold">¡Cupón aplicado correctamente!</span>';
+            }
+        }
+
+        function renderTracking() {
+            document.getElementById('app').innerHTML = `
+                <div class="container text-center fade-in mt-5">
+                    <h2 class="text-primary fw-bold">Estado del Pedido #8821</h2>
+                    <p class="text-muted">Hora estimada para recoger producto: ${new Date(Date.now() + 35*60000).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</p>
+                    
+                    <div class="progress mb-4 mt-4" style="height: 10px;">
+                        <div id="dynamic-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated bg-success" role="progressbar" style="width: 0%"></div>
+                    </div>
+
+                    <ul class="step-wizard-list">
+                        <li class="step-wizard-item active-step" id="step-1">
+                            <span class="progress-count"><i class="fas fa-utensils"></i></span>
+                            <span class="d-block mt-2 fw-bold text-muted small">Cocina</span>
+                        </li>
+                        <li class="step-wizard-item" id="step-2">
+                            <span class="progress-count"><i class="fas fa-fire"></i></span>
+                            <span class="d-block mt-2 fw-bold text-muted small">Prep.</span>
+                        </li>
+                        <li class="step-wizard-item" id="step-3">
+                            <span class="progress-count"><i class="fas fa-box-open"></i></span>
+                            <span class="d-block mt-2 fw-bold text-muted small">Casi listo</span>
+                        </li>
+                        <li class="step-wizard-item" id="step-4">
+                            <span class="progress-count"><i class="fas fa-flag-checkered"></i></span>
+                            <span class="d-block mt-2 fw-bold text-muted small">Listo</span>
+                        </li>
+                    </ul>
+
+                    <div id="tracking-status" class="alert alert-info mt-5 border-0 shadow-sm">
+                        <i class="fa fa-spinner fa-spin"></i> Tu orden se está cocinando...
+                    </div>
+                    <button class="btn btn-outline-primary mt-4 rounded-pill px-4" onclick="router('home')">Volver al Menú</button>
+                </div>
+            `;
+            simulateTracking();
+        }
+
+        function renderProfile() {
+            if(state.isGuest) {
+                 document.getElementById('app').innerHTML = `<div class="alert alert-warning text-center mt-5">Debes registrarte para ver tu Wallet. <br> <a class="btn btn-sm btn-dark mt-2" onclick="logout()">Ir a Login</a></div>`;
+                 return;
+            }
+
+            const valueQ = (state.user.points * 0.50).toFixed(2); 
+
+            document.getElementById('app').innerHTML = `
+                <div class="fade-in">
+                    <div class="card bg-dark text-white mb-4 shadow border-0 rounded-4" style="background: linear-gradient(135deg, #2c1e19 0%, #4a3b36 100%);">
+                        <div class="card-body text-center py-5">
+                            <small class="text-uppercase letter-spacing-2 text-white-50">Saldo Actual</small>
+                            <h1 class="display-3 fw-bold my-2 text-warning">${state.user.points} <span class="fs-6 text-white">pts</span></h1>
+                            <p class="badge bg-success fs-6 rounded-pill px-3 py-2">Equivalente: Q${valueQ}</p>
+                            <div class="mt-3">
+                                <button class="btn btn-outline-light btn-sm rounded-pill px-3">Historial</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <div class="card h-100 border-primary border-2 border-dashed cursor-pointer shadow-sm bg-light" onclick="startScanSimulation()">
+                                <div class="card-body text-center text-primary py-5">
+                                    <div class="bg-white rounded-circle p-3 d-inline-block shadow-sm mb-3">
+                                        <i class="fa fa-qrcode fa-3x"></i>
+                                    </div>
+                                    <h5 class="fw-bold">Escanear Factura Física</h5>
+                                    <p class="small text-muted mb-0">Haz clic aquí para simular el escaneo de una factura y ganar puntos.</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="card h-100 border-0 shadow-sm">
+                                <div class="card-header bg-white fw-bold py-3">Mis Cupones Activos</div>
+                                <ul class="list-group list-group-flush">
+                                    <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+                                        <span>☕ Café de Cortesía</span>
+                                        <span class="badge bg-success rounded-pill">Canjear</span>
+                                    </li>
+                                    <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+                                        <span>🍰 2x1 en Postres</span>
+                                        <span class="badge bg-warning text-dark rounded-pill">Expira hoy</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- 5. LOGICA ---
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const pass = document.getElementById('password').value;
+
+            if (appUsers[email] && appUsers[email].pass === pass) {
+                state.user = appUsers[email];
+                state.isGuest = false;
+                document.getElementById('nav-username').innerText = state.user.name;
+                router('home');
+            } else {
+                alert('Credenciales incorrectas');
+            }
+        }
+
+        function handleGuest() {
+            state.user = { points: 0, name: "Invitado", cf: "" }; 
+            state.isGuest = true;
+            document.getElementById('nav-username').innerText = "Invitado";
+            router('home');
+        }
+
+        function logout() {
+            state.user = null;
+            state.cart = [];
+            state.activeGuestCoupon = null;
+            state.isGuest = false;
+            router('login');
+        }
+
+        function addToCart(id, btnElement) {
+            const prod = inventarioProductos.find(p => p.id === id);
+            state.cart.push(prod);
+            updateCartBadge();
+            
+            if(btnElement) {
+                const originalHTML = btnElement.innerHTML;
+                btnElement.innerHTML = '<i class="bi bi-check"></i>';
+                btnElement.classList.replace('btn-outline-primary', 'btn-success');
+                setTimeout(() => {
+                    btnElement.innerHTML = originalHTML;
+                    btnElement.classList.replace('btn-success', 'btn-outline-primary');
+                }, 800);
+            }
+        }
+
+        function removeFromCart(index) {
+            state.cart.splice(index, 1);
+            if(state.cart.length === 0) state.activeGuestCoupon = null;
+            renderCart();
+            updateCartBadge();
+        }
+
+        function updateCartBadge() {
+            document.getElementById('cart-badge').innerText = state.cart.length;
+        }
+
+        function filterCategory(cat, btn) {
+            if(btn) {
+                document.querySelectorAll('.nav-pills .nav-link').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            }
+
+            if (cat === 'Todos') {
+                document.getElementById('product-grid').innerHTML = renderProductCards(inventarioProductos);
+            } else {
+                const filtered = inventarioProductos.filter(p => p.categoria === cat);
+                document.getElementById('product-grid').innerHTML = renderProductCards(filtered);
+            }
+        }
+
+        function filterProducts() {
+            const term = document.getElementById('searchBox').value.toLowerCase();
+            const filtered = inventarioProductos.filter(p => p.nombre.toLowerCase().includes(term));
+            document.getElementById('product-grid').innerHTML = renderProductCards(filtered);
+        }
+
+        function toggleBilling(isNew) {
+            document.getElementById('new-billing-form').style.display = isNew ? 'flex' : 'none';
+        }
+
+        function updateCheckoutTotals(subtotal, maxLimit) {
+            if(state.isGuest) return; 
+
+            const input = document.getElementById('pointsInput');
+            let pts = parseInt(input.value) || 0;
+            if (pts < 0) pts = 0;
+            if (pts > maxLimit) pts = maxLimit;
+            if (input.value != pts) input.value = pts;
+            
+            const pointValue = 0.50; 
+            const discount = pts * pointValue;
+            
+            const moneyEquiv = document.getElementById('money-equivalent');
+            if(moneyEquiv) moneyEquiv.innerText = `Q${discount.toFixed(2)}`;
+            
+            document.getElementById('discount-display').innerText = `-Q${discount.toFixed(2)}`;
+            document.getElementById('total-display').innerText = `Q${(subtotal - discount).toFixed(2)}`;
+        }
+
+        function validateGuestCoupon() {
+            const codeInput = document.getElementById('guestCodeInput');
+            const msg = document.getElementById('guest-coupon-msg');
+            const code = codeInput.value.trim().toUpperCase();
+
+            if(!code) return;
+
+            if(state.validGuestCoupons.includes(code)) {
+                state.activeGuestCoupon = code;
+                msg.className = "small mt-1 text-success fw-bold";
+                msg.innerHTML = '<i class="fa fa-check"></i> Cupón válido. Descuento aplicado.';
+                const subtotal = state.cart.reduce((sum, item) => sum + item.precio, 0);
+                const discount = 5.00; 
+                document.getElementById('discount-display').innerText = `-Q${discount.toFixed(2)}`;
+                document.getElementById('total-display').innerText = `Q${(Math.max(0, subtotal - discount)).toFixed(2)}`;
+                codeInput.disabled = true;
+            } else {
+                msg.className = "small mt-1 text-danger";
+                msg.innerText = "Código inválido o expirado.";
+                state.activeGuestCoupon = null;
+                document.getElementById('discount-display').innerText = `-Q0.00`;
+            }
+        }
+
+        function openTimeModal() {
+            const modal = new bootstrap.Modal(document.getElementById('timeModal'));
+            modal.show();
+        }
+
+        function finalizeCheckout() {
+            const subtotal = state.cart.reduce((sum, item) => sum + item.precio, 0);
+            const earnedPoints = Math.floor(subtotal / 20);
+
+            if (state.user && !state.isGuest) {
+                const input = document.getElementById('pointsInput');
+                const redeemedPoints = input ? parseInt(input.value) || 0 : 0;
+                state.user.points = state.user.points - redeemedPoints + earnedPoints;
+            } else {
+                if(state.activeGuestCoupon) {
+                    state.activeGuestCoupon = null;
+                }
+            }
+
+            bootstrap.Modal.getInstance(document.getElementById('timeModal')).hide();
+            state.cart = []; 
+            updateCartBadge();
+            state.lastEarned = earnedPoints; 
+            router('tracking');
+        }
+
+        function simulateTracking() {
+            const statusMsg = document.getElementById('tracking-status');
+            const progressBar = document.getElementById('dynamic-progress-bar');
+            let currentStep = 0;
+
+            if (state.trackingInterval) clearInterval(state.trackingInterval);
+
+            if(progressBar) progressBar.style.width = "0%";
+
+            state.trackingInterval = setInterval(() => {
+                currentStep++;
+                if (currentStep <= 4) {
+                    if (currentStep > 1) {
+                        const prevStep = document.getElementById(`step-${currentStep-1}`);
+                        if(prevStep) {
+                            prevStep.classList.remove('active-step');
+                            prevStep.classList.add('completed-step');
+                        }
+                    }
+                    const stepEl = document.getElementById(`step-${currentStep}`);
+                    if(stepEl) stepEl.classList.add('active-step');
+                    
+                    const percentage = (currentStep / 4) * 100;
+                    if(progressBar) progressBar.style.width = `${percentage}%`;
+
+                    if(currentStep === 2) statusMsg.innerHTML = '<i class="fa fa-fire"></i> Preparando tus alimentos...';
+                    if(currentStep === 3) statusMsg.innerHTML = '<i class="fa fa-box-open"></i> Empacando orden...';
+                    if(currentStep === 4) {
+                        statusMsg.className = 'alert alert-success mt-5 shadow-sm border-0';
+                        statusMsg.innerHTML = '<strong>¡Listo!</strong> Puedes pasar a recoger tu pedido.';
+                        clearInterval(state.trackingInterval);
+                    }
+                }
+            }, 2500); 
+        }
+
+        // --- LÓGICA DE ENCUESTA Y ESCANEO ---
+        function openSurveyModal(isSimulation = false) {
+            document.getElementById('survey-step-invoice').style.display = 'block';
+            document.getElementById('survey-step-form').style.display = 'none';
+            document.getElementById('survey-step-result').style.display = 'none';
+            const manualSection = document.getElementById('manual-input-section');
+            const btnValidate = document.getElementById('btn-validate');
+            const loading = document.getElementById('invoice-loading');
+            const success = document.getElementById('invoice-success');
+            document.getElementById('invoice-input').value = '';
+            document.getElementById('invoice-error').style.display = 'none';
+            success.style.display = 'none';
+
+            if (isSimulation) {
+                manualSection.style.display = 'none';
+                btnValidate.style.display = 'none';
+                loading.style.display = 'block';
+                document.getElementById('loading-text').innerText = "Escaneando código QR...";
+                setTimeout(() => {
+                    loading.style.display = 'none';
+                    success.style.display = 'block';
+                    document.getElementById('success-text').innerText = "¡Factura #9988 Detectada!";
+                    setTimeout(() => {
+                        document.getElementById('survey-step-invoice').style.display = 'none';
+                        document.getElementById('survey-step-form').className = 'fade-in';
+                        document.getElementById('survey-step-form').style.display = 'block';
+                    }, 1500);
+                }, 2000);
+            } else {
+                manualSection.style.display = 'block';
+                btnValidate.style.display = 'block';
+                loading.style.display = 'none';
+                document.getElementById('loading-text').innerText = "Verificando en base de datos...";
+            }
+            const modal = new bootstrap.Modal(document.getElementById('surveyModal'));
+            modal.show();
+        }
+
+        function startScanSimulation() { openSurveyModal(true); }
+
+        function validateInvoice() {
+            const input = document.getElementById('invoice-input').value;
+            const errorMsg = document.getElementById('invoice-error');
+            const btn = document.getElementById('btn-validate');
+            const loading = document.getElementById('invoice-loading');
+            const success = document.getElementById('invoice-success');
+
+            if(!input.trim()) { errorMsg.style.display = 'block'; return; }
+            errorMsg.style.display = 'none';
+            btn.style.display = 'none';
+            loading.style.display = 'block';
+
+            setTimeout(() => {
+                loading.style.display = 'none';
+                success.style.display = 'block';
+                document.getElementById('success-text').innerText = "¡Factura Encontrada!";
+                setTimeout(() => {
+                    document.getElementById('survey-step-invoice').style.display = 'none';
+                    document.getElementById('survey-step-form').className = 'fade-in';
+                    document.getElementById('survey-step-form').style.display = 'block';
+                }, 1000);
+            }, 1500);
+        }
+
+        function submitSurvey() {
+            if (!state.isGuest) {
+                const pointsEarned = 10; 
+                state.user.points += pointsEarned;
+                const resultDiv = document.getElementById('survey-step-result');
+                document.getElementById('survey-step-form').style.display = 'none';
+                resultDiv.style.display = 'block';
+                resultDiv.className = 'fade-in';
+                resultDiv.innerHTML = `<div class="text-center py-4"><div class="check-animation mb-3"><i class="fa fa-star fa-4x text-warning"></i></div><h4 class="fw-bold text-dark">¡Encuesta Completada!</h4><p class="text-muted">Tus comentarios nos ayudan a mejorar.</p><div class="card bg-success text-white p-3 shadow my-4 mx-auto" style="max-width: 300px;"><h6 class="text-uppercase mb-2" style="letter-spacing:1px; font-size: 0.8rem;">Has ganado</h6><h1 class="display-4 fw-bold mb-0">+${pointsEarned}</h1><span class="fs-5">Puntos</span></div><div class="alert alert-light border"><small class="text-muted text-uppercase">Nuevo Saldo Total</small><br><strong class="fs-3 text-primary">${state.user.points} pts</strong></div><button class="btn btn-dark w-100 mt-3 rounded-pill" data-bs-dismiss="modal" onclick="router('profile')">Entendido</button></div>`;
+                return;
+            }
+            const randomCode = 'GUEST-' + Math.floor(1000 + Math.random() * 9000);
+            const date = new Date();
+            date.setDate(date.getDate() + 15);
+            const dateStr = date.toLocaleDateString();
+            state.validGuestCoupons.push(randomCode);
+            const resultDiv = document.getElementById('survey-step-result');
+            document.getElementById('survey-step-form').style.display = 'none';
+            resultDiv.className = 'fade-in';
+            resultDiv.style.display = 'block';
+            resultDiv.innerHTML = `<div class="text-center fade-in"><h5 class="fw-bold text-success mb-3">¡Gracias por tu opinión!</h5><p class="small text-muted">Has ganado un cupón de descuento.</p><div class="ticket-qr mb-3"><img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${randomCode}" alt="QR Code" class="img-fluid mb-2" style="max-height: 150px;"><div class="mt-2"><span class="text-muted small text-uppercase">Correlativo:</span><br><strong class="fs-4 letter-spacing-2 text-dark">${randomCode}</strong></div></div><div class="row g-2 text-center"><div class="col-6"><div class="border rounded p-2 bg-light"><small class="d-block text-muted">Puntos Ganados</small><strong class="text-primary fs-5">+10 Pts</strong></div></div><div class="col-6"><div class="border rounded p-2 bg-light"><small class="d-block text-muted">Válido Hasta</small><strong class="text-danger fs-6">${dateStr}</strong></div></div></div><div class="alert alert-warning mt-3 small"><i class="fa fa-info-circle"></i> Guarda este código. Podrás usarlo en tu próxima compra como invitado.</div><button class="btn btn-outline-dark w-100 rounded-pill" data-bs-dismiss="modal">Cerrar y Continuar</button></div>`;
+        }
+
+        router('login');
+    </script>
+</body>
+</html>

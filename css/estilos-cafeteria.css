@@ -1,0 +1,264 @@
+/* =========================================
+   1. PALETA DE COLORES (Variables CSS)
+   ========================================= */
+:root {
+    --cafe-espresso: #3D2317;    /* Color principal oscuro */
+    --cafe-moka: #5C4033;        /* Color secundario */
+    --dorado-vapor: #C9A66B;     /* Color de acento (CTA) */
+    --hueso-crema: #F9F7F2;      /* Fondo general */
+    --blanco-nube: #FFFFFF;      /* Fondo de componentes */
+    --gris-carbon: #2D2D2D;      /* Texto principal */
+}
+
+/* =========================================
+   2. ESTILOS GENERALES
+   ========================================= */
+body {
+    background-color: var(--hueso-crema);
+    color: var(--gris-carbon);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+/* =========================================
+   3. LOGOTIPO (RECTANGULAR)
+   ========================================= */
+/* El logo define la altura de la navbar */
+.logo-navbar {
+    height: 70px;      /* Antes 55px -> Ahora 70px (más alto) */
+    width: 320px;      /* Antes 250px -> Ahora 320px (más ancho para ver el texto) */
+    
+    object-fit: cover;       
+    object-position: center; 
+    display: block;
+}
+
+/* Ajuste para celulares (también un poco más grande) */
+@media (max-width: 576px) {
+    .logo-navbar {
+        height: 50px;   /* Tamaño ideal para no saturar la pantalla del móvil */
+        width: 210px;   
+    }
+}
+
+/* Efecto hover sutil en el logo */
+.navbar-brand:hover .logo-navbar {
+    transform: scale(1.02);
+}
+
+/* Ajuste Responsive: Logo más pequeño en móviles */
+@media (max-width: 576px) {
+    .logo-navbar {
+        max-height: 45px; 
+    }
+}
+
+/* =========================================
+   4. NAVBAR PERSONALIZADA
+   ========================================= */
+/* --- NAVBAR COMPACTA --- */
+.navbar-cafeteria {
+    background-color: var(--blanco-nube);
+    border-bottom: 3px solid var(--cafe-espresso);
+    
+    /* CAMBIO CLAVE: Quitamos el relleno vertical */
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    
+    /* Opcional: define una altura mínima fija si lo quieres muy estricto */
+    min-height: 70px; 
+    display: flex;
+    align-items: center; /* Centra todo verticalmente */
+}
+
+/* Aseguramos que el contenedor del logo no tenga margen extra */
+/* Aseguramos que el contenedor del logo tenga el espacio correcto */
+.navbar-brand {
+    /* CAMBIO AQUÍ: Añadimos espacio arriba */
+    padding-top: 8px !important; 
+    
+    padding-bottom: 0 !important;
+    margin-right: 1rem;
+    display: flex;
+    align-items: center;
+}
+
+.navbar-cafeteria .nav-link {
+    color: var(--cafe-espresso);
+    font-weight: 500;
+    font-size: 1.05rem;
+    transition: color 0.2s ease;
+}
+
+.navbar-cafeteria .nav-link:hover,
+.navbar-cafeteria .nav-link:focus {
+    color: var(--dorado-vapor); /* Hover dorado */
+}
+
+.navbar-toggler {
+    border-color: var(--cafe-moka);
+}
+
+.navbar-toggler-icon {
+    /* Truco para cambiar el color del icono de hamburguesa a café */
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba(61, 35, 23, 1)' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e");
+}
+
+/* =========================================
+   5. COMPONENTES BOOTSTRAP PERSONALIZADOS
+   ========================================= */
+
+/* Botones Primarios (Café Espresso) */
+.btn-primary {
+    background-color: var(--cafe-espresso) !important;
+    border-color: var(--cafe-espresso) !important;
+    color: var(--blanco-nube) !important;
+    padding: 0.5rem 1.5rem; /* Botones más amplios */
+    font-weight: 600;
+}
+
+.btn-primary:hover, .btn-primary:focus {
+    background-color: var(--cafe-moka) !important;
+    border-color: var(--cafe-moka) !important;
+    box-shadow: 0 4px 6px rgba(61, 35, 23, 0.2);
+}
+
+/* Botones de Acento / Dorado (Usando .btn-warning) */
+.btn-warning {
+    background-color: var(--dorado-vapor) !important;
+    border-color: var(--dorado-vapor) !important;
+    color: var(--cafe-espresso) !important; 
+    font-weight: 700;
+}
+
+.btn-warning:hover {
+    filter: brightness(95%); /* Oscurece un poco al pasar el mouse */
+}
+
+/* Utilidades de Texto y Fondo */
+.text-primary { color: var(--cafe-espresso) !important; }
+.text-accent { color: var(--dorado-vapor) !important; }
+.bg-primary { background-color: var(--cafe-espresso) !important; }
+.bg-light { background-color: var(--hueso-crema) !important; }
+
+/* Tarjetas (Cards) más limpias */
+.card {
+    border: none;
+    border-radius: 8px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.05); /* Sombra suave */
+    background-color: var(--blanco-nube);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-5px); /* Efecto de elevación */
+    box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+}
+
+/* --- HERO SECTION --- */
+.hero-section {
+    background-color: var(--cafe-espresso); /* Fondo café oscuro */
+    min-height: 80vh; /* Ocupa el 80% de la altura de la pantalla */
+    margin-top: 0;
+    
+    /* Opcional: Si tienes una foto de fondo de la cafetería, descomenta esto: */
+    /* background-image: linear-gradient(rgba(61, 35, 23, 0.9), rgba(61, 35, 23, 0.8)), url('ruta/a/tu-foto-cafe.jpg');
+    background-size: cover;
+    background-position: center;
+    */
+}
+
+/* Ajuste para el texto de acento en el título */
+.text-accent {
+    color: var(--dorado-vapor) !important;
+}
+
+/* --- ESTILOS DEL MENÚ DE PESTAÑAS (TABS) --- */
+
+/* Estilo base del botón (Inactivo) */
+.nav-pills .nav-link {
+    background-color: transparent;
+    color: var(--cafe-espresso); /* Texto café */
+    font-weight: 600;
+    border: 1px solid transparent;
+    transition: all 0.3s ease;
+}
+
+/* Efecto Hover (al pasar el mouse) */
+.nav-pills .nav-link:hover {
+    background-color: var(--hueso-crema);
+    color: var(--dorado-vapor);
+    border-color: var(--dorado-vapor);
+}
+
+/* Estilo del botón ACTIVO (Seleccionado) */
+.nav-pills .nav-link.active {
+    background-color: var(--cafe-espresso) !important; /* Fondo Café */
+    color: var(--blanco-nube) !important; /* Texto Blanco */
+    box-shadow: 0 4px 6px rgba(61, 35, 23, 0.3);
+}
+
+/* Ajuste de las tarjetas pequeñas de lista (usadas en Bebidas) */
+.card-body img.rounded-circle {
+    border: 2px solid var(--dorado-vapor);
+    padding: 2px; /* Espacio entre borde e imagen */
+}
+
+/* --- ESTILOS MENÚ CON ICONOS --- */
+
+/* La caja circular del icono */
+.icon-box {
+    width: 50px;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--hueso-crema) !important; /* Fondo suave */
+    color: var(--cafe-espresso) !important;
+    transition: all 0.3s ease;
+}
+
+/* Efecto hover en la tarjeta completa */
+.item-menu {
+    transition: transform 0.2s ease, border-color 0.2s ease;
+    border: 1px solid transparent;
+}
+
+.item-menu:hover {
+    transform: translateX(5px); /* Se mueve un poquito a la derecha */
+    border-color: var(--dorado-vapor) !important; /* Borde dorado al pasar el mouse */
+}
+
+.item-menu:hover .icon-box {
+    background-color: var(--cafe-espresso) !important; /* El icono se invierte */
+    color: var(--dorado-vapor) !important;
+}
+
+/* Botón de añadir (+) */
+.btn-add {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-color: var(--cafe-moka);
+    color: var(--cafe-moka);
+}
+
+.btn-add:hover {
+    background-color: var(--dorado-vapor) !important;
+    border-color: var(--dorado-vapor) !important;
+    color: var(--cafe-espresso) !important;
+}
+
+/* Ajustes de las pestañas (Tabs) */
+.nav-pills .nav-link {
+    background-color: var(--blanco-nube);
+    color: var(--gris-carbon);
+}
+
+.nav-pills .nav-link.active {
+    background-color: var(--cafe-espresso) !important;
+    color: var(--dorado-vapor) !important;
+    font-weight: bold;
+}
